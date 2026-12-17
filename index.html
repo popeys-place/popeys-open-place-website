@@ -27,4 +27,47 @@
 <section class="updates" id="updates"><div><p class="eyebrow">FROM THE DEVELOPMENT TEAM</p><h2>THE ADVENTURE<br><em>IS TAKING SHAPE.</em></h2><p class="updates-intro">A look at what's taking shape behind the scenes.</p></div><div class="news-list"><article><time>DEVELOPMENT UPDATE</time><h3>THE DUNE IS TAKING SHAPE</h3><p>The Australian bushland setting is being brought to life, with exploration, wandering wildlife and a growing world to discover.</p></article><article><time>GAMEPLAY SYSTEMS</time><h3>COMBAT, LOOT & INVENTORY</h3><p>Core gameplay systems include creature encounters, loot drops and an inventory for collecting and using items.</p></article><article><time>PLAYER EXPERIENCE</time><h3>BUILT WITH PLAYERS IN MIND</h3><p>Character progression, mobile controls and saved character progress are part of the ongoing development work.</p></article></div></section>
 <section class="community" id="community"><p class="eyebrow">STAY IN THE LOOP</p><h2>KEEP AN EYE<br>ON THE <em>PLACE.</em></h2><p>More development news, approved screenshots and future opportunities to get involved will be announced here.</p><a class="button secondary" href="https://github.com/popeys-place/popeys-open-place-website">VIEW WEBSITE PROJECT ↗</a></section>
 </main><footer><strong>POPEY'S OPEN PLACE · 2D EDITION</strong><span>© 2026 Popey's Open Place. All rights reserved.</span></footer>
+
+<dialog class="art-lightbox" aria-label="Enlarged concept artwork">
+  <button class="art-lightbox-close" type="button" aria-label="Close enlarged artwork">×</button>
+  <img class="art-lightbox-image" src="" alt="">
+  <p class="art-lightbox-caption"></p>
+</dialog>
+<script>
+(() => {
+  const dialog = document.querySelector('.art-lightbox');
+  const enlargedImage = dialog.querySelector('.art-lightbox-image');
+  const caption = dialog.querySelector('.art-lightbox-caption');
+  const closeButton = dialog.querySelector('.art-lightbox-close');
+
+  document.querySelectorAll('.concept-art-card img').forEach((image) => {
+    image.tabIndex = 0;
+    image.setAttribute('role', 'button');
+    image.setAttribute('aria-label', 'Enlarge ' + image.alt);
+    const openArtwork = () => {
+      enlargedImage.src = image.currentSrc || image.src;
+      enlargedImage.alt = image.alt;
+      caption.textContent = image.closest('.concept-art-card').querySelector('h3').textContent;
+      dialog.showModal();
+      closeButton.focus();
+    };
+    image.addEventListener('click', openArtwork);
+    image.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openArtwork();
+      }
+    });
+  });
+
+  closeButton.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    enlargedImage.removeAttribute('src');
+  });
+})();
+</script>
+
 </body></html>
