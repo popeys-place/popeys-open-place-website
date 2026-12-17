@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+<title id="title">The Dune — illustrated world map concept</title>
+<desc id="desc">An illustrated, not-to-scale overhead concept map showing Australian bushland, a creek and timber bridge, a trading camp, a cave, an oasis, sandy tracks, rocks and gum trees.</desc>
+<defs>
+ <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#b7a16b"/><stop offset="1" stop-color="#8b8850"/></linearGradient>
+ <linearGradient id="water" x2="0" y2="1"><stop stop-color="#7db5ad"/><stop offset="1" stop-color="#397d79"/></linearGradient>
+ <pattern id="grain" width="42" height="38" patternUnits="userSpaceOnUse"><circle cx="6" cy="9" r="1.8" fill="#e7d19a" opacity=".35"/><circle cx="29" cy="24" r="1.3" fill="#5f7145" opacity=".32"/><path d="M15 31l5-2" stroke="#e4c58a" stroke-width="2" opacity=".3"/></pattern>
+ <g id="tree"><circle r="20" fill="#425b3c"/><circle cx="-8" cy="-4" r="13" fill="#58734a"/><circle cx="9" cy="-8" r="12" fill="#6d8050"/><circle cx="4" cy="9" r="11" fill="#344e37"/><path d="M-2 4l4 12" stroke="#8b7951" stroke-width="4"/></g>
+ <g id="rock"><path d="M-19 8l5-17 15-9 18 8 5 17-10 8-24-1z" fill="#8d7960" stroke="#574f3d" stroke-width="3"/><path d="M-12-7l12-8 11 6" fill="none" stroke="#b7a68b" stroke-width="3"/></g>
+</defs>
+<rect width="1200" height="760" rx="28" fill="url(#ground)"/>
+<rect width="1200" height="760" rx="28" fill="url(#grain)"/>
+<!-- sandy clearings and tracks -->
+<path d="M0 565C190 500 260 600 410 540S690 450 840 520s220 80 360 10v230H0z" fill="#c9b47c" opacity=".7"/>
+<path d="M120 680C270 590 310 510 460 450S680 380 770 270 940 160 1100 80" fill="none" stroke="#ddc58e" stroke-width="34" stroke-linecap="round" opacity=".75"/>
+<path d="M120 680C270 590 310 510 460 450S680 380 770 270 940 160 1100 80" fill="none" stroke="#a58e60" stroke-width="3" stroke-dasharray="9 14" opacity=".7"/>
+<!-- creek -->
+<path d="M-30 185C140 230 160 330 320 310s230-80 360-10 210 130 350 65 180-90 220-60" fill="none" stroke="#d8c99b" stroke-width="84" opacity=".6"/>
+<path d="M-30 185C140 230 160 330 320 310s230-80 360-10 210 130 350 65 180-90 220-60" fill="none" stroke="url(#water)" stroke-width="64" stroke-linecap="round"/>
+<path d="M-30 174C140 219 160 319 320 299s230-80 360-10 210 130 350 65 180-90 220-60" fill="none" stroke="#b5d8c8" stroke-width="4" stroke-dasharray="16 20" opacity=".6"/>
+<!-- vegetation -->
+<g opacity=".98">
+ <use href="#tree" x="90" y="90"/><use href="#tree" x="170" y="115"/><use href="#tree" x="250" y="85"/><use href="#tree" x="370" y="90"/><use href="#tree" x="500" y="95"/><use href="#tree" x="620" y="80"/>
+ <use href="#tree" x="1050" y="130"/><use href="#tree" x="1110" y="215"/><use href="#tree" x="1030" y="300"/><use href="#tree" x="1120" y="390"/>
+ <use href="#tree" x="80" y="420"/><use href="#tree" x="145" y="520"/><use href="#tree" x="240" y="680"/><use href="#tree" x="390" y="680"/><use href="#tree" x="550" y="650"/><use href="#tree" x="690" y="690"/>
+ <use href="#tree" x="930" y="650"/><use href="#tree" x="1080" y="610"/><use href="#tree" x="1150" y="700"/>
+</g>
+<!-- bridge crossing -->
+<g transform="translate(622 294) rotate(20)">
+ <rect x="-58" y="-18" width="116" height="36" rx="4" fill="#705039" stroke="#3d3427" stroke-width="5"/>
+ <path d="M-42 -15v30M-21 -15v30M0 -15v30M21 -15v30M42 -15v30" stroke="#c19a65" stroke-width="5"/>
+ <path d="M-58 -22h116M-58 22h116" stroke="#45362a" stroke-width="6"/>
+</g>
+<!-- trading camp -->
+<g transform="translate(220 485)">
+ <path d="M-76 42h155" stroke="#66513b" stroke-width="7"/>
+ <path d="M-54 20l44-65 45 65z" fill="#b58c55" stroke="#604c35" stroke-width="5"/>
+ <path d="M-10 -45v65M-54 20h90" stroke="#604c35" stroke-width="4"/>
+ <path d="M35 25l35-49 34 49z" fill="#8d5e3c" stroke="#604c35" stroke-width="5"/>
+ <rect x="55" y="24" width="29" height="18" fill="#6c5037"/>
+ <path d="M-92 48h190" stroke="#e3c58b" stroke-width="3" stroke-dasharray="7 7"/>
+</g>
+<!-- cave -->
+<g transform="translate(930 465)">
+ <path d="M-65 35Q-78-15-35-50Q0-82 42-49Q78-16 65 35Z" fill="#73634d" stroke="#493e31" stroke-width="7"/>
+ <path d="M-35 36Q-42-8-18-30Q0-49 18-30Q42-8 35 36Z" fill="#1c2520"/>
+ <path d="M-60 35h120" stroke="#b39a70" stroke-width="8"/>
+</g>
+<!-- oasis -->
+<g transform="translate(835 135)">
+ <ellipse rx="85" ry="49" fill="#477f66" opacity=".65"/>
+ <ellipse rx="66" ry="35" fill="#397f80" stroke="#b6c28a" stroke-width="8"/>
+ <ellipse rx="43" ry="18" fill="#7db5ad" opacity=".7"/>
+ <path d="M-4-33q-12-27-35-30M-4-33q14-28 36-28M-4-33q2-31 0-40" stroke="#48613b" stroke-width="7" fill="none"/>
+</g>
+<!-- rocks -->
+<use href="#rock" x="440" y="180"/><use href="#rock" x="490" y="205"/><use href="#rock" x="760" y="570"/><use href="#rock" x="810" y="590"/><use href="#rock" x="330" y="390"/>
+<!-- labels -->
+<g font-family="Arial,sans-serif" font-weight="700" text-anchor="middle">
+ <g transform="translate(220 580)"><rect x="-91" y="0" width="182" height="34" rx="17" fill="#17241c" opacity=".94"/><text y="22" fill="#f3f1e8" font-size="15">TRADING CAMP</text></g>
+ <g transform="translate(622 355)"><rect x="-79" y="0" width="158" height="32" rx="16" fill="#17241c" opacity=".94"/><text y="21" fill="#f3f1e8" font-size="14">OLD TIMBER BRIDGE</text></g>
+ <g transform="translate(930 525)"><rect x="-48" y="0" width="96" height="32" rx="16" fill="#17241c" opacity=".94"/><text y="21" fill="#f3f1e8" font-size="14">CAVE</text></g>
+ <g transform="translate(835 210)"><rect x="-45" y="0" width="90" height="32" rx="16" fill="#17241c" opacity=".94"/><text y="21" fill="#f3f1e8" font-size="14">OASIS</text></g>
+ <g transform="translate(370 255)"><rect x="-49" y="0" width="98" height="30" rx="15" fill="#17241c" opacity=".94"/><text y="20" fill="#f3f1e8" font-size="13">THE CREEK</text></g>
+</g>
+<g transform="translate(1110 65)" font-family="Arial,sans-serif" text-anchor="middle"><circle r="34" fill="#17241c" opacity=".9"/><path d="M0-23L-9 9 0 3 9 9z" fill="#d6b46c"/><text y="51" fill="#f3f1e8" font-size="12" font-weight="700">N</text></g>
+<text x="38" y="724" fill="#263a2b" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">THE DUNE · ILLUSTRATED CONCEPT MAP · NOT TO SCALE</text>
+</svg>
