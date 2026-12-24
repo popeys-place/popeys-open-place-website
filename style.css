@@ -33,3 +33,35 @@ section[id]{scroll-margin-top:22px}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* POP community: friends, requests and private chat */
+.pop-social-section{padding:82px 11vw;background:#101b16;border-top:1px solid #ffffff20}
+.pop-social-heading{display:flex;justify-content:space-between;align-items:center;gap:30px;margin-bottom:35px}
+.pop-social-heading h2{font-size:clamp(34px,5vw,58px);line-height:1.02;margin:8px 0 14px}
+.pop-social-heading>div:first-child>p:last-child{max-width:620px;color:var(--muted);font-size:13px;line-height:1.8}
+.pop-social-mark{flex:0 0 130px;height:130px;border:2px solid var(--accent);border-radius:50%;display:grid;place-content:center;text-align:center;color:var(--accent);font:38px Impact,sans-serif;letter-spacing:2px;transform:rotate(7deg)}
+.pop-social-mark small{font:10px Arial,sans-serif;letter-spacing:3px}
+.pop-social-card{background:#1a2a20;border:1px solid #ffffff24;padding:22px;min-width:0}
+.pop-social-card h3{font-size:19px;letter-spacing:1px;margin:0 0 12px}
+.pop-social-help{color:var(--muted);font-size:12px;line-height:1.65;margin:0 0 16px}
+#pop-auth{max-width:520px}
+#pop-auth-form label{display:grid;gap:7px;color:#dce4d5;font-size:12px;margin:14px 0}
+#pop-auth-form input,.pop-inline-form input,.pop-chat-compose input{width:100%;min-width:0;padding:13px 14px;background:#0e1712;border:1px solid #ffffff35;color:#fff;border-radius:3px;font:inherit}
+.pop-social-actions,.pop-row-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.pop-social-actions .button{cursor:pointer;border:0}
+.pop-social-toolbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:20px;padding:15px 18px;background:#1a2a20;border:1px solid #ffffff24}
+.pop-social-toolbar>div{display:grid;gap:5px}.pop-social-kicker{font-size:9px;letter-spacing:2px;color:var(--accent)}.pop-social-toolbar strong{font-size:14px}
+.pop-social-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pop-inline-form{display:flex;gap:8px}.pop-inline-form .button{white-space:nowrap;cursor:pointer;border:0}
+.pop-social-results{display:grid;gap:9px;color:var(--muted);font-size:12px}
+.pop-result-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #ffffff1c}
+.pop-result-row>div:first-child{min-width:0;display:grid;gap:5px}.pop-result-row strong{font-size:13px;color:#f1f0e8;overflow-wrap:anywhere}.pop-result-row small{font-size:10px;color:var(--muted)}
+.pop-mini-button{border:1px solid #b7d36a88;background:#263b29;color:var(--accent);padding:9px 10px;font-size:9px;font-weight:bold;letter-spacing:1px;cursor:pointer;white-space:nowrap}.pop-mini-button:hover{background:#354d34}.pop-mini-button.muted{border-color:#ffffff35;color:#ddd;background:transparent}
+.online{color:#a9d86b;font-style:normal}.offline{color:#a2a99e;font-style:normal}
+.pop-chat-card{grid-column:1/-1}
+.pop-chat-messages{height:260px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:#101a14;border:1px solid #ffffff1c}
+.pop-message{max-width:78%;padding:10px 12px;border-radius:5px;background:#26372a;overflow-wrap:anywhere}.pop-message.mine{align-self:flex-end;background:#3a4b2d}.pop-message p{margin:0;color:#fff;font-size:12px;line-height:1.55;white-space:pre-wrap}.pop-message time{display:block;margin-top:5px;font-size:9px;color:#c0c9b8}
+.pop-chat-compose{display:flex;gap:8px;margin-top:10px}.pop-chat-compose .button{border:0;cursor:pointer}.pop-chat-compose button:disabled,.pop-chat-compose input:disabled{opacity:.5;cursor:not-allowed}
+.pop-social-message{min-height:18px;color:var(--accent);font-size:12px;margin:12px 0 0}.pop-social-message.is-error{color:#ff9c85}
+.pop-social-section [hidden]{display:none!important}
+@media(max-width:700px){.pop-social-section{padding:60px 7vw}.pop-social-heading{align-items:flex-start}.pop-social-mark{flex-basis:88px;height:88px;font-size:27px}.pop-social-mark small{font-size:8px}.pop-social-columns{grid-template-columns:1fr}.pop-chat-card{grid-column:auto}.pop-social-card{padding:17px}.pop-social-toolbar{align-items:flex-start}.pop-chat-messages{height:230px}.pop-result-row{align-items:flex-start}.pop-mini-button{padding:9px 8px}}
