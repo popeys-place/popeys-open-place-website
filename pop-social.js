@@ -1,0 +1,173 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://xcariphntrpiwprxvjpq.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_Fp0z6sz8VNWYrFLpkHJwhQ_Lt6HRe8L';
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const root = document.querySelector('#pop-social');
+if (!root) throw new Error('POP social panel mount was not found.');
+
+root.innerHTML = `
+  <div class="pop-social-heading"><div><p class="eyebrow">THE POP COMMUNITY</p><h2>YOUR PEOPLE.<br><em>YOUR PLACE.</em></h2><p>Sign in to find friends by POP tag, manage requests and chat across the POP community.</p></div><div class="pop-social-mark">POP<br><small>FRIENDS</small></div></div>
+  <div class="pop-social-card" id="pop-auth">
+    <h3>PLAYER LOGIN</h3><p class="pop-social-help">Use the email and password linked to your POP account.</p>
+    <form id="pop-auth-form"><label>Email<input id="pop-email" type="email" autocomplete="email" required></label><label>Password<input id="pop-password" type="password" autocomplete="current-password" minlength="6" required></label><div class="pop-social-actions"><button class="button" type="submit">SIGN IN</button><button class="button secondary" type="button" id="pop-signup">CREATE ACCOUNT</button></div></form><p class="pop-social-message" id="pop-auth-message" role="status"></p>
+  </div>
+  <div id="pop-member" hidden>
+    <div class="pop-social-toolbar"><div><span class="pop-social-kicker">SIGNED IN AS</span><strong id="pop-account-label"></strong></div><button class="button secondary" id="pop-signout" type="button">SIGN OUT</button></div>
+    <div class="pop-social-columns">
+      <section class="pop-social-card"><h3>FIND A PLAYER</h3><p class="pop-social-help">Enter their exact POP tag, for example POP001.</p><form id="pop-search-form" class="pop-inline-form"><input id="pop-search-tag" aria-label="POP tag" placeholder="POP000" maxlength="20" required><button class="button" type="submit">SEARCH</button></form><div id="pop-search-results" class="pop-social-results" aria-live="polite"></div></section>
+      <section class="pop-social-card"><h3>FRIEND REQUESTS</h3><div id="pop-requests" class="pop-social-results">Loading requests…</div></section>
+      <section class="pop-social-card"><h3>YOUR FRIENDS</h3><div id="pop-friends" class="pop-social-results">Loading friends…</div></section>
+      <section class="pop-social-card pop-chat-card"><h3 id="pop-chat-title">PRIVATE CHAT</h3><p class="pop-social-help" id="pop-chat-hint">Choose a friend to open a private conversation.</p><div id="pop-chat-messages" class="pop-chat-messages" aria-live="polite"></div><form id="pop-chat-form" class="pop-chat-compose"><input id="pop-chat-input" maxlength="4000" placeholder="Write a message…" aria-label="Message" disabled required><button class="button" type="submit" disabled>SEND</button></form></section>
+    </div>
+    <p class="pop-social-message" id="pop-member-message" role="status"></p>
+  </div>`;
+
+const $ = (selector) => root.querySelector(selector);
+let currentUser = null;
+let selectedFriend = null;
+let messageChannel = null;
+let presenceChannel = null;
+let refreshTimer = null;
+
+function status(selector, message, isError = false) {
+  const el = $(selector); el.textContent = message || ''; el.classList.toggle('is-error', isError);
+}
+function safeText(value) {
+  const el = document.createElement('span'); el.textContent = value ?? ''; return el.innerHTML;
+}
+function showSignedOut() {
+  currentUser = null; selectedFriend = null;
+  $('#pop-auth').hidden = false; $('#pop-member').hidden = true;
+  stopLiveUpdates();
+}
+function stopLiveUpdates() {
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = null;
+  if (messageChannel) supabase.removeChannel(messageChannel);
+  if (presenceChannel) supabase.removeChannel(presenceChannel);
+  messageChannel = null; presenceChannel = null;
+}
+async function setPresence(online) {
+  if (!currentUser) return;
+  const { error } = await supabase.from('player_presence').upsert({
+    user_id: currentUser.id, is_online: online, current_game: 'Popey’s Open Place',
+    last_seen_at: new Date().toISOString(), updated_at: new Date().toISOString()
+  }, { onConflict: 'user_id' });
+  if (error) console.warn('POP presence update:', error.message);
+}
+async function refreshFriends() {
+  const { data, error } = await supabase.rpc('list_friends');
+  if (error) { $('#pop-friends').textContent = 'Could not load friends.'; return; }
+  if (!data?.length) { $('#pop-friends').textContent = 'No friends yet. Search by POP tag to add someone.'; return; }
+  $('#pop-friends').innerHTML = data.map(friend => `
+    <div class="pop-result-row"><div><strong>${safeText(friend.friend_toon_name || friend.friend_display_name || 'Player')}</strong><small>${safeText(friend.friend_pop_tag)} · Lv ${Number(friend.friend_level || 1)} · <i class="${friend.friend_is_online ? 'online' : 'offline'}">${friend.friend_is_online ? 'Online' : 'Offline'}</i></small></div><button type="button" class="pop-mini-button" data-chat="${safeText(friend.friend_user_id)}" data-name="${safeText(friend.friend_toon_name || friend.friend_pop_tag)}">CHAT</button></div>`).join('');
+}
+async function refreshRequests() {
+  const { data, error } = await supabase.rpc('list_friend_requests');
+  if (error) { $('#pop-requests').textContent = 'Could not load requests.'; return; }
+  const incoming = (data || []).filter(item => item.direction === 'incoming' && item.request_status === 'pending');
+  if (!incoming.length) { $('#pop-requests').textContent = 'No pending friend requests.'; return; }
+  $('#pop-requests').innerHTML = incoming.map(item => `
+    <div class="pop-result-row"><div><strong>${safeText(item.requester_toon_name || 'Player')}</strong><small>Wants to be your friend</small></div><div class="pop-row-actions"><button class="pop-mini-button" data-accept="${safeText(item.request_id)}">ACCEPT</button><button class="pop-mini-button muted" data-decline="${safeText(item.request_id)}">DECLINE</button></div></div>`).join('');
+}
+async function refreshSocial() {
+  await Promise.all([refreshFriends(), refreshRequests()]);
+}
+async function loadConversation() {
+  if (!currentUser || !selectedFriend) return;
+  const { data, error } = await supabase.from('private_messages').select('id,sender_user_id,recipient_user_id,body,created_at,read_at').or(`and(sender_user_id.eq.${currentUser.id},recipient_user_id.eq.${selectedFriend.id}),and(sender_user_id.eq.${selectedFriend.id},recipient_user_id.eq.${currentUser.id})`).order('created_at', { ascending: true }).limit(100);
+  if (error) { status('#pop-member-message', 'Could not load this conversation.', true); return; }
+  const messages = data || [];
+  $('#pop-chat-messages').innerHTML = messages.map(m => `<div class="pop-message ${m.sender_user_id === currentUser.id ? 'mine' : 'theirs'}"><p>${safeText(m.body)}</p><time>${new Date(m.created_at).toLocaleString()}</time></div>`).join('') || '<p class="pop-social-help">No messages yet. Say g’day!</p>';
+  $('#pop-chat-messages').scrollTop = $('#pop-chat-messages').scrollHeight;
+  const unread = messages.filter(m => m.recipient_user_id === currentUser.id && !m.read_at).map(m => m.id);
+  if (unread.length) await supabase.rpc('mark_pop_messages_read', { p_message_ids: unread });
+}
+async function openConversation(id, name) {
+  selectedFriend = { id, name };
+  $('#pop-chat-title').textContent = 'CHAT · ' + name;
+  $('#pop-chat-hint').textContent = 'Private conversation with ' + name;
+  $('#pop-chat-input').disabled = false; $('#pop-chat-form button').disabled = false;
+  await loadConversation();
+  if (messageChannel) supabase.removeChannel(messageChannel);
+  messageChannel = supabase.channel('pop-private-' + currentUser.id + '-' + id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'private_messages' }, payload => {
+      const row = payload.new || payload.old;
+      if (row && ((row.sender_user_id === currentUser.id && row.recipient_user_id === id) || (row.sender_user_id === id && row.recipient_user_id === currentUser.id))) loadConversation();
+    }).subscribe();
+}
+async function enterMemberArea(user) {
+  currentUser = user;
+  $('#pop-auth').hidden = true; $('#pop-member').hidden = false;
+  $('#pop-account-label').textContent = user.email || 'POP player';
+  await setPresence(true);
+  await refreshSocial();
+  if (presenceChannel) supabase.removeChannel(presenceChannel);
+  presenceChannel = supabase.channel('pop-presence-' + user.id).on('postgres_changes', { event: '*', schema: 'public', table: 'player_presence' }, () => refreshFriends()).subscribe();
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(() => { setPresence(true); refreshSocial(); }, 45000);
+}
+
+$('#pop-auth-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  status('#pop-auth-message', 'Signing in…');
+  const { data, error } = await supabase.auth.signInWithPassword({ email: $('#pop-email').value.trim(), password: $('#pop-password').value });
+  if (error) { status('#pop-auth-message', error.message, true); return; }
+  status('#pop-auth-message', '');
+  await enterMemberArea(data.user);
+});
+$('#pop-signup').addEventListener('click', async () => {
+  const email = $('#pop-email').value.trim(), password = $('#pop-password').value;
+  if (!email || password.length < 6) { status('#pop-auth-message', 'Enter an email and a password of at least 6 characters.', true); return; }
+  status('#pop-auth-message', 'Creating your account…');
+  const { data, error } = await supabase.auth.signUp({ email, password });
+  if (error) { status('#pop-auth-message', error.message, true); return; }
+  if (data.session) await enterMemberArea(data.user);
+  else status('#pop-auth-message', 'Account created. Check your email to confirm, then sign in.');
+});
+$('#pop-signout').addEventListener('click', async () => {
+  await setPresence(false); await supabase.auth.signOut(); showSignedOut();
+});
+$('#pop-search-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const tag = $('#pop-search-tag').value.trim().toUpperCase();
+  $('#pop-search-results').textContent = 'Searching…';
+  const { data, error } = await supabase.rpc('search_players', { p_pop_tag: tag });
+  if (error) { $('#pop-search-results').textContent = 'Search failed. Please try again.'; return; }
+  const players = (data || []).filter(player => player.user_id !== currentUser.id);
+  if (!players.length) { $('#pop-search-results').textContent = 'No player found with that POP tag.'; return; }
+  $('#pop-search-results').innerHTML = players.map(player => `<div class="pop-result-row"><div><strong>${safeText(player.toon_name || player.display_name || 'Player')}</strong><small>${safeText(player.pop_tag)} · Lv ${Number(player.level || 1)}</small></div><button class="pop-mini-button" type="button" data-add="${safeText(player.user_id)}">ADD FRIEND</button></div>`).join('');
+});
+root.addEventListener('click', async event => {
+  const add = event.target.closest('[data-add]');
+  const accept = event.target.closest('[data-accept]');
+  const decline = event.target.closest('[data-decline]');
+  const chat = event.target.closest('[data-chat]');
+  if (add) {
+    const { error } = await supabase.rpc('send_friend_request', { p_target_user_id: add.dataset.add });
+    status('#pop-member-message', error ? error.message : 'Friend request sent.', !!error);
+  } else if (accept || decline) {
+    const { error } = await supabase.rpc('respond_friend_request', { p_request_id: (accept || decline).dataset[accept ? 'accept' : 'decline'], p_accept: !!accept });
+    status('#pop-member-message', error ? error.message : (accept ? 'Friend request accepted.' : 'Friend request declined.'), !!error);
+    await refreshSocial();
+  } else if (chat) {
+    await openConversation(chat.dataset.chat, chat.dataset.name || 'Friend');
+  }
+});
+$('#pop-chat-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const body = $('#pop-chat-input').value.trim();
+  if (!body || !selectedFriend) return;
+  const { error } = await supabase.from('private_messages').insert({ sender_user_id: currentUser.id, recipient_user_id: selectedFriend.id, body });
+  if (error) { status('#pop-member-message', 'Message could not be sent: ' + error.message, true); return; }
+  $('#pop-chat-input').value = '';
+  await loadConversation();
+});
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_OUT') showSignedOut();
+  else if (session?.user && !currentUser) enterMemberArea(session.user);
+});
+const { data: { session } } = await supabase.auth.getSession();
+if (session?.user) await enterMemberArea(session.user);
