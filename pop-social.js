@@ -11,7 +11,7 @@ root.innerHTML = `
   <div class="pop-social-heading"><div><p class="eyebrow">THE POP COMMUNITY</p><h2>YOUR PEOPLE.<br><em>YOUR PLACE.</em></h2><p>Sign in to find friends by POP tag, manage requests and chat across the POP community.</p></div><div class="pop-social-mark">POP<br><small>FRIENDS</small></div></div>
   <div class="pop-social-card" id="pop-auth">
     <h3>PLAYER LOGIN</h3><p class="pop-social-help">Use the email and password linked to your POP account.</p>
-    <form id="pop-auth-form"><label>Email<input id="pop-email" type="email" autocomplete="email" required></label><label>Password<input id="pop-password" type="password" autocomplete="current-password" minlength="6" required></label><div class="pop-social-actions"><button class="button" type="submit">SIGN IN</button><button class="button secondary" type="button" id="pop-signup">CREATE ACCOUNT</button></div></form><p class="pop-social-message" id="pop-auth-message" role="status"></p>
+    <form id="pop-auth-form"><label>Email<input id="pop-email" type="email" autocomplete="email" required></label><label>Password<input id="pop-password" type="password" autocomplete="current-password" minlength="6" required></label><div class="pop-social-actions"><button class="button" type="submit">SIGN IN</button><button class="button secondary" type="button" id="pop-signup">CREATE ACCOUNT</button><button class="button secondary" type="button" id="pop-forgot">FORGOT PASSWORD?</button></div></form><p class="pop-social-message" id="pop-auth-message" role="status"></p>
   </div>
   <div id="pop-member" hidden>
     <div class="pop-social-toolbar"><div><span class="pop-social-kicker">SIGNED IN AS</span><strong id="pop-account-label"></strong></div><button class="button secondary" id="pop-signout" type="button">SIGN OUT</button></div>
@@ -117,6 +117,16 @@ $('#pop-auth-form').addEventListener('submit', async event => {
   if (error) { status('#pop-auth-message', error.message, true); return; }
   status('#pop-auth-message', '');
   await enterMemberArea(data.user);
+});
+$('#pop-forgot').addEventListener('click', async () => {
+  const email = $('#pop-email').value.trim();
+  if (!email || !email.includes('@')) { status('#pop-auth-message', 'Enter your email address first.', true); return; }
+  status('#pop-auth-message', 'Sending password reset email…');
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: 'https://popeys-open-place.pages.dev/password-reset.html'
+  });
+  if (error) { status('#pop-auth-message', error.message, true); return; }
+  status('#pop-auth-message', 'If an account exists for that email, a reset link is on its way. Open it to choose a new password.');
 });
 $('#pop-signup').addEventListener('click', async () => {
   const email = $('#pop-email').value.trim(), password = $('#pop-password').value;
