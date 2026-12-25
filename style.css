@@ -87,3 +87,5 @@ section[id]{scroll-margin-top:22px}
 .community-note{font-size:11px;color:var(--muted);min-height:16px;margin:12px 0 0;text-align:left}
 .community-note.is-error{color:#ff9c85}
 @media(max-width:700px){.community-board{padding:13px;margin:25px 0}.community-compose{grid-template-columns:1fr}.community-compose button{width:100%}.community-post-meta{gap:7px}.community-post-meta time{width:100%}}
+
+.pop-account-tag{display:block;margin-top:5px;color:var(--accent);font-size:11px;letter-spacing:1.5px;font-weight:700}
