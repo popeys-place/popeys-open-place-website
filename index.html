@@ -28,17 +28,33 @@
 <body>
 <header>
 <a class="brand" href="index.html"><span class="mark">POP</span><span>POPEY'S <b>OPEN PLACE</b><small>THE OFFICIAL HOME</small></span></a>
-<nav><a href="#editions">GAMES</a><a href="#about">ABOUT POP</a><a href="#pop-social">COMMUNITY</a></nav>
+<nav><a href="#pop-social">MEMBERS AREA</a><a href="#editions">GAMES</a><a href="#about">ABOUT POP</a><a href="#community">GENERAL CHAT</a></nav>
 </header>
 <main id="home">
 <section class="pop-home-hero"><div class="hero-copy"><p class="eyebrow">WELCOME TO POPEY'S OPEN PLACE</p><h1>ONE PLACE.<br><em>YOUR ADVENTURE.</em></h1><p class="lead">A growing world of games, characters and community. Pick your adventure and make your place in POP.</p><a class="button" href="#editions">EXPLORE THE GAMES ↓</a><p class="note">THE HOME OF POP · 2D · 3D · COMMUNITY</p></div><div class="hero-stamp">YOUR<br>PLACE<br><em>TO PLAY.</em></div></section>
+<section class="pop-social-section" id="pop-social"><!-- POP Friends and private chat load here. --></section>
 <section class="pop-home-intro" id="about"><div><p class="eyebrow">MORE THAN ONE ADVENTURE</p><h2>WELCOME TO THE<br><em>POP WORLD.</em></h2></div><p>POP — Popey's Open Place — is the home for the different editions of the game and the players who make the community. Start with POP2D, with POP3D planned as another part of the same world.</p></section>
 <section class="pop-editions" id="editions"><p class="eyebrow">CHOOSE YOUR ADVENTURE</p><h2>THE POP <em>GAMES.</em></h2><div class="pop-edition-grid">
 <article class="pop-edition"><span class="edition-tag">2D EDITION</span><h3>POP2D</h3><p>Explore the Dune, meet the wildlife, take on creatures and follow the development of Popey's Open Place 2D.</p><a class="button" href="pop2d.html">VISIT POP2D WEBSITE →</a></article>
 <article class="pop-edition coming-soon"><span class="edition-tag">PLANNED · 3D EDITION</span><h3>POP3D</h3><p>The 3D edition belongs to the wider POP world. Its dedicated home can be added here when that project is ready.</p><span class="button secondary">COMING SOON</span></article>
 </div></section>
-<section class="pop-social-section" id="pop-social"><!-- POP Friends and private chat load here. --></section>
-<section class="community" id="community"><p class="eyebrow">ONE COMMUNITY</p><h2>YOUR PEOPLE.<br><em>YOUR PLACE.</em></h2><p>Sign in to your POP account and connect with other players through the community area.</p><a class="button secondary" href="#home">BACK TO TOP ↑</a></section>
+
+<section class="community" id="community">
+<p class="eyebrow">THE PUBLIC SQUARE</p><h2>GENERAL <em>CHAT.</em></h2>
+<p>Say g’day, chat with the POP community, or share an idea for the games. Posts and suggestions are visible to everyone.</p>
+<div class="community-board" id="pop-general-chat">
+<div class="community-feed" id="pop-community-feed" aria-live="polite">Loading community posts…</div>
+<form class="community-compose" id="pop-community-form">
+<label class="community-post-type" for="pop-community-type">POST TYPE
+<select id="pop-community-type"><option value="chat">General chat</option><option value="suggestion">Suggestion</option></select></label>
+<label class="community-post-body" for="pop-community-body">YOUR MESSAGE
+<textarea id="pop-community-body" maxlength="1000" rows="3" placeholder="Write a message or share an idea…" required></textarea></label>
+<button class="button" type="submit" id="pop-community-send">POST</button>
+</form>
+<p class="community-note" id="pop-community-status" role="status">Anyone can read. Sign in to post.</p>
+</div>
+<a class="button secondary" href="#home">BACK TO TOP ↑</a>
+</section>
 </main>
 <footer class="pop-home-footer"><strong>POPEY'S OPEN PLACE · POP</strong><span>© 2026 Popey's Open Place. All rights reserved.</span></footer>
 <script type="module" src="pop-social.js"></script>
