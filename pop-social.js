@@ -14,7 +14,7 @@ root.innerHTML = `
     <form id="pop-auth-form"><label>Email<input id="pop-email" type="email" autocomplete="email" required></label><label>Password<input id="pop-password" type="password" autocomplete="current-password" minlength="6" required></label><div class="pop-social-actions"><button class="button" type="submit">SIGN IN</button><button class="button secondary" type="button" id="pop-signup">CREATE ACCOUNT</button><button class="button secondary" type="button" id="pop-forgot">FORGOT PASSWORD?</button></div></form><p class="pop-social-message" id="pop-auth-message" role="status"></p>
   </div>
   <div id="pop-member" hidden>
-    <div class="pop-social-toolbar"><div><span class="pop-social-kicker">SIGNED IN AS</span><strong id="pop-account-label"></strong></div><button class="button secondary" id="pop-signout" type="button">SIGN OUT</button></div>
+    <div class="pop-social-toolbar"><div><span class="pop-social-kicker">SIGNED IN AS</span><strong id="pop-account-label"></strong><small id="pop-account-tag" class="pop-account-tag"></small></div><button class="button secondary" id="pop-signout" type="button">SIGN OUT</button></div>
     <div class="pop-social-columns">
       <section class="pop-social-card"><h3>FIND A PLAYER</h3><p class="pop-social-help">Enter their exact POP tag, for example POP001.</p><form id="pop-search-form" class="pop-inline-form"><input id="pop-search-tag" aria-label="POP tag" placeholder="POP000" maxlength="20" required><button class="button" type="submit">SEARCH</button></form><div id="pop-search-results" class="pop-social-results" aria-live="polite"></div></section>
       <section class="pop-social-card"><h3>FRIEND REQUESTS</h3><div id="pop-requests" class="pop-social-results">Loading requests…</div></section>
@@ -102,6 +102,13 @@ async function enterMemberArea(user) {
   currentUser = user;
   $('#pop-auth').hidden = true; $('#pop-member').hidden = false;
   $('#pop-account-label').textContent = user.email || 'POP player';
+  $('#pop-account-tag').textContent = '';
+  const { data: profile, error: profileError } = await supabase
+    .from('player_profiles')
+    .select('pop_tag')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (!profileError && profile?.pop_tag) $('#pop-account-tag').textContent = profile.pop_tag;
   await setPresence(true);
   await refreshSocial();
   if (presenceChannel) supabase.removeChannel(presenceChannel);
