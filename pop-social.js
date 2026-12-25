@@ -179,5 +179,87 @@ supabase.auth.onAuthStateChange((event, session) => {
   if (event === 'SIGNED_OUT') showSignedOut();
   else if (session?.user && !currentUser) enterMemberArea(session.user);
 });
+
+const communityFeed = document.querySelector('#pop-community-feed');
+const communityForm = document.querySelector('#pop-community-form');
+const communityStatus = document.querySelector('#pop-community-status');
+const communityBody = document.querySelector('#pop-community-body');
+const communityType = document.querySelector('#pop-community-type');
+const communitySend = document.querySelector('#pop-community-send');
+let communityChannel = null;
+
+function communityMessage(message, isError = false) {
+  if (!communityStatus) return;
+  communityStatus.textContent = message;
+  communityStatus.classList.toggle('is-error', isError);
+}
+async function loadCommunityPosts() {
+  if (!communityFeed) return;
+  const { data, error } = await supabase
+    .from('community_posts')
+    .select('id,author_name,pop_tag,post_type,body,created_at')
+    .order('created_at', { ascending: false })
+    .limit(80);
+  if (error) {
+    communityFeed.textContent = 'The community chat is temporarily unavailable. Please try again shortly.';
+    console.warn('POP community posts:', error.message);
+    return;
+  }
+  if (!data?.length) {
+    communityFeed.innerHTML = '<p class="community-empty">It’s quiet in here. Be the first to say g’day or share a suggestion!</p>';
+    return;
+  }
+  communityFeed.innerHTML = data.map(post => `
+    <article class="community-post ${post.post_type === 'suggestion' ? 'is-suggestion' : ''}">
+      <div class="community-post-meta"><strong>${safeText(post.author_name)}</strong><span>${safeText(post.pop_tag)}</span><b>${post.post_type === 'suggestion' ? 'SUGGESTION' : 'GENERAL CHAT'}</b><time>${new Date(post.created_at).toLocaleString()}</time></div>
+      <p>${safeText(post.body)}</p>
+    </article>`).join('');
+}
+if (communityFeed) {
+  loadCommunityPosts();
+  communityChannel = supabase.channel('pop-public-community')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'community_posts' }, () => loadCommunityPosts())
+    .subscribe();
+}
+if (communityForm) {
+  communityForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!currentUser) {
+      communityMessage('Please sign in in the Members Area above before posting.', true);
+      return;
+    }
+    const body = communityBody.value.trim();
+    if (!body) return;
+    communitySend.disabled = true;
+    communityMessage('Posting…');
+    const { data: profile, error: profileError } = await supabase
+      .from('player_profiles')
+      .select('display_name,pop_tag')
+      .eq('user_id', currentUser.id)
+      .single();
+    if (profileError || !profile) {
+      communityMessage('Your POP profile could not be loaded. Please sign out and back in, then try again.', true);
+      communitySend.disabled = false;
+      return;
+    }
+    const { error } = await supabase.from('community_posts').insert({
+      user_id: currentUser.id,
+      author_name: profile.display_name,
+      pop_tag: profile.pop_tag,
+      post_type: communityType.value,
+      body
+    });
+    if (error) {
+      communityMessage('Your post could not be sent. Please try again.', true);
+      console.warn('POP community post:', error.message);
+    } else {
+      communityBody.value = '';
+      communityMessage('Posted to the community. Thanks for joining in!');
+      await loadCommunityPosts();
+    }
+    communitySend.disabled = false;
+  });
+}
+
 const { data: { session } } = await supabase.auth.getSession();
 if (session?.user) await enterMemberArea(session.user);
