@@ -203,8 +203,8 @@ async function refreshAdminPanel() {
 async function checkAdminAccess() {
   const panel = $('#pop-admin-panel');
   panel.hidden = true;
-  const { data, error } = await supabase.rpc('is_pop_admin');
-  if (error || data !== true) return;
+  const { data, error } = await supabase.from('pop_admins').select('user_id').eq('user_id', currentUser.id).maybeSingle();
+  if (error || !data) return;
   panel.hidden = false;
   await refreshAdminPanel();
 }
