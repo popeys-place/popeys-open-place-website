@@ -29,6 +29,7 @@ const $ = (selector) => root.querySelector(selector);
 let currentUser = null;
 let selectedFriend = null;
 let messageChannel = null;
+let typingChannelReady = false;
 let presenceChannel = null;
 let typingTimeout = null;
 let remoteTypingTimeout = null;
@@ -109,7 +110,7 @@ async function openConversation(id, name) {
       $('#pop-chat-typing').hidden = !payload.typing;
       if (remoteTypingTimeout) clearTimeout(remoteTypingTimeout);
       if (payload.typing) remoteTypingTimeout = setTimeout(() => { $('#pop-chat-typing').hidden = true; }, 2200);
-    }).subscribe();
+    }).subscribe(status => { typingChannelReady = status === 'SUBSCRIBED'; });
 }
 async function enterMemberArea(user) {
   currentUser = user;
@@ -261,7 +262,7 @@ root.addEventListener('click', async event => {
   }
 });
 function sendTypingState(typing) {
-  if (!messageChannel || !selectedFriend || !currentUser) return;
+  if (!messageChannel || !typingChannelReady || !selectedFriend || !currentUser) return;
   messageChannel.send({ type: 'broadcast', event: 'typing', payload: { sender_id: currentUser.id, typing } });
 }
 $('#pop-chat-input').addEventListener('input', () => {
