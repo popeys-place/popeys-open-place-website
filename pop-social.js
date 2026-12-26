@@ -63,7 +63,7 @@ async function refreshFriends() {
   if (error) { $('#pop-friends').textContent = 'Could not load friends.'; return; }
   if (!data?.length) { $('#pop-friends').textContent = 'No friends yet. Search by POP tag to add someone.'; return; }
   $('#pop-friends').innerHTML = data.map(friend => `
-    <div class="pop-result-row"><div><strong>${safeText(friend.friend_toon_name || friend.friend_display_name || 'Player')}</strong><small>${safeText(friend.friend_pop_tag)} · Lv ${Number(friend.friend_level || 1)} · <i class="${friend.friend_is_online ? 'online' : 'offline'}">${friend.friend_is_online ? 'Online' : 'Offline'}</i></small></div><button type="button" class="pop-mini-button" data-chat="${safeText(friend.friend_user_id)}" data-name="${safeText(friend.friend_toon_name || friend.friend_pop_tag)}">CHAT</button></div>`).join('');
+    <div class="pop-result-row"><div><strong>${safeText(friend.friend_display_name || friend.friend_toon_name || 'Player')}</strong><small>${safeText(friend.friend_pop_tag)} · Lv ${Number(friend.friend_level || 1)} · <i class="${friend.friend_is_online ? 'online' : 'offline'}">${friend.friend_is_online ? 'Online' : 'Offline'}</i></small></div><button type="button" class="pop-mini-button" data-chat="${safeText(friend.friend_user_id)}" data-name="${safeText(friend.friend_toon_name || friend.friend_pop_tag)}">CHAT</button></div>`).join('');
 }
 async function refreshRequests() {
   const { data, error } = await supabase.rpc('list_friend_requests');
@@ -102,7 +102,7 @@ async function openConversation(id, name) {
 async function enterMemberArea(user) {
   currentUser = user;
   $('#pop-auth').hidden = true; $('#pop-member').hidden = false;
-  $('#pop-account-label').textContent = user.email || 'POP player';
+  $('#pop-account-label').textContent = 'Loading profile…';
   $('#pop-account-tag').textContent = '';
   const { data: profile, error: profileError } = await supabase
     .from('player_profiles')
@@ -110,6 +110,7 @@ async function enterMemberArea(user) {
     .eq('user_id', user.id)
     .maybeSingle();
   if (!profileError && profile) {
+    $('#pop-account-label').textContent = profile.display_name || 'POP player';
     $('#pop-account-tag').textContent = profile.pop_tag || '';
     $('#pop-current-display-name').value = profile.display_name || '';
   }
@@ -196,7 +197,7 @@ $('#pop-search-form').addEventListener('submit', async event => {
   if (error) { $('#pop-search-results').textContent = 'Search failed. Please try again.'; return; }
   const players = (data || []).filter(player => player.user_id !== currentUser.id);
   if (!players.length) { $('#pop-search-results').textContent = 'No player found with that POP tag.'; return; }
-  $('#pop-search-results').innerHTML = players.map(player => `<div class="pop-result-row"><div><strong>${safeText(player.toon_name || player.display_name || 'Player')}</strong><small>${safeText(player.pop_tag)} · Lv ${Number(player.level || 1)}</small></div><button class="pop-mini-button" type="button" data-add="${safeText(player.user_id)}">ADD FRIEND</button></div>`).join('');
+  $('#pop-search-results').innerHTML = players.map(player => `<div class="pop-result-row"><div><strong>${safeText(player.display_name || player.toon_name || 'Player')}</strong><small>${safeText(player.pop_tag)} · Lv ${Number(player.level || 1)}</small></div><button class="pop-mini-button" type="button" data-add="${safeText(player.user_id)}">ADD FRIEND</button></div>`).join('');
 });
 root.addEventListener('click', async event => {
   const add = event.target.closest('[data-add]');
