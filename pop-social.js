@@ -16,7 +16,15 @@ root.innerHTML = `
   <div id="pop-member" hidden>
     <div class="pop-social-toolbar"><div><span class="pop-social-kicker">SIGNED IN AS</span><strong id="pop-account-label"></strong><small id="pop-account-tag" class="pop-account-tag"></small></div><button class="button secondary" id="pop-signout" type="button">SIGN OUT</button></div>
     <section class="pop-social-card" id="pop-profile-card"><h3>YOUR POP PROFILE</h3><p class="pop-social-help">Your display name is what other members see. Your POP tag stays the same.</p><form id="pop-display-name-form" class="pop-inline-form"><input id="pop-current-display-name" type="text" minlength="2" maxlength="40" autocomplete="nickname" aria-label="Display name" required><button class="button" type="submit">SAVE NAME</button></form><p class="pop-social-message" id="pop-display-name-message" role="status" aria-live="polite"></p>
-      <div class="pop-avatar-upload"><h4>PROFILE PICTURE</h4><p class="pop-social-help">Upload a JPEG, PNG or WebP image (maximum 5 MB). Your picture stays private until the automatic check approves it.</p><form id="pop-avatar-form"><label for="pop-avatar-file">Choose a picture</label><input id="pop-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" required><button class="button" type="submit">UPLOAD & CHECK</button></form><p class="pop-social-message" id="pop-avatar-message" role="status" aria-live="polite"></p></div></section>
+      <div class="pop-default-avatars"><h4>CHOOSE A POP CREATURE</h4><p class="pop-social-help">Pick a default creature portrait. These choices are available straight away.</p><div class="pop-avatar-options" role="group" aria-label="Default POP creature avatars">
+        <button type="button" class="pop-avatar-choice" data-avatar="chook" aria-pressed="false"><span>🐔</span><small>Chook</small></button>
+        <button type="button" class="pop-avatar-choice" data-avatar="boar" aria-pressed="false"><span>🐗</span><small>Boar</small></button>
+        <button type="button" class="pop-avatar-choice" data-avatar="roo" aria-pressed="false"><span>🦘</span><small>Roo</small></button>
+        <button type="button" class="pop-avatar-choice" data-avatar="galah" aria-pressed="false"><span>🦜</span><small>Galah</small></button>
+        <button type="button" class="pop-avatar-choice" data-avatar="cockatoo" aria-pressed="false"><span>🦤</span><small>Cockatoo</small></button>
+        <button type="button" class="pop-avatar-choice" data-avatar="red-ant" aria-pressed="false"><span>🐜</span><small>Red Ant</small></button>
+      </div><p class="pop-social-message" id="pop-default-avatar-message" role="status" aria-live="polite"></p></div>
+      <div class="pop-avatar-upload"><h4>UPLOAD YOUR OWN PICTURE</h4><p class="pop-social-help">Upload a JPEG, PNG or WebP image (maximum 5 MB). Your picture stays private until the automatic check approves it.</p><form id="pop-avatar-form"><label for="pop-avatar-file">Choose a picture</label><input id="pop-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" required><button class="button" type="submit">UPLOAD & CHECK</button></form><p class="pop-social-message" id="pop-avatar-message" role="status" aria-live="polite"></p></div></section>
     <div class="pop-social-columns">
       <section class="pop-social-card"><h3>FIND A PLAYER</h3><p class="pop-social-help">Enter their exact POP tag, for example POP001.</p><form id="pop-search-form" class="pop-inline-form"><input id="pop-search-tag" aria-label="POP tag" placeholder="POP000" maxlength="20" required><button class="button" type="submit">SEARCH</button></form><div id="pop-search-results" class="pop-social-results" aria-live="polite"></div><p class="pop-social-message" id="pop-search-message" role="status" aria-live="polite"></p></section>
       <section class="pop-social-card"><h3>FRIEND REQUESTS</h3><div id="pop-requests" class="pop-social-results">Loading requests…</div></section>
@@ -121,13 +129,14 @@ async function enterMemberArea(user) {
   $('#pop-account-tag').textContent = '';
   const { data: profile, error: profileError } = await supabase
     .from('player_profiles')
-    .select('display_name,pop_tag')
+    .select('display_name,pop_tag,avatar_key')
     .eq('user_id', user.id)
     .maybeSingle();
   if (!profileError && profile) {
     $('#pop-account-label').textContent = profile.display_name || 'POP player';
     $('#pop-account-tag').textContent = profile.pop_tag || '';
     $('#pop-current-display-name').value = profile.display_name || '';
+    root.querySelectorAll('[data-avatar]').forEach(button => { const selected = button.dataset.avatar === (profile.avatar_key || 'chook'); button.classList.toggle('is-selected', selected); button.setAttribute('aria-pressed', String(selected)); });
   }
   await setPresence(true);
   await refreshSocial();
@@ -273,6 +282,20 @@ $('#pop-search-form').addEventListener('submit', async event => {
   $('#pop-search-results').innerHTML = players.map(player => `<div class="pop-result-row"><div><strong>${safeText(player.display_name || player.toon_name || 'Player')}</strong><small>${safeText(player.pop_tag)} · Lv ${Number(player.level || 1)}</small></div><button class="pop-mini-button" type="button" data-add="${safeText(player.user_id)}">ADD FRIEND</button></div>`).join('');
 });
 root.addEventListener('click', async event => {
+  const avatar = event.target.closest('[data-avatar]');
+  if (avatar && currentUser) {
+    const allowed = ['chook','boar','roo','galah','cockatoo','red-ant'];
+    if (!allowed.includes(avatar.dataset.avatar)) return;
+    root.querySelectorAll('[data-avatar]').forEach(button => { button.disabled = true; });
+    status('#pop-default-avatar-message', 'Saving your POP creature…');
+    const { error } = await supabase.from('player_profiles')
+      .update({ avatar_key: avatar.dataset.avatar, updated_at: new Date().toISOString() })
+      .eq('user_id', currentUser.id);
+    root.querySelectorAll('[data-avatar]').forEach(button => { button.disabled = false; const selected = button === avatar && !error; button.classList.toggle('is-selected', selected); button.setAttribute('aria-pressed', String(selected)); });
+    status('#pop-default-avatar-message', error ? 'Could not save that avatar. Please try again.' : 'Your POP creature avatar is saved!');
+    if (error) console.warn('POP default avatar update:', error.message);
+    return;
+  }
   const add = event.target.closest('[data-add]');
   const accept = event.target.closest('[data-accept]');
   const decline = event.target.closest('[data-decline]');
