@@ -100,3 +100,13 @@ section[id]{scroll-margin-top:22px}
 @media(max-width:420px){.pop-auth-providers{grid-template-columns:1fr}}
 
 .pop-typing-indicator{min-height:18px;margin:0 auto 5px;width:min(100% - 48px,760px);color:#c8b5ff;font-size:11px;font-style:italic}.pop-typing-indicator[hidden]{display:none}
+
+
+/* POP profile picture upload */
+.pop-avatar-upload{margin-top:20px;padding-top:18px;border-top:1px solid #ffffff24}
+.pop-avatar-upload h4{margin:0 0 8px;color:var(--accent);font:18px Impact,'Arial Narrow',sans-serif;letter-spacing:1px}
+.pop-avatar-upload form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pop-avatar-upload label{font-size:11px;color:#dce4d5}
+.pop-avatar-upload input[type=file]{max-width:100%;color:var(--muted);font:11px Arial,sans-serif}
+.pop-avatar-upload button{border:0;cursor:pointer}
+.pop-avatar-upload button:disabled{opacity:.55;cursor:wait}
