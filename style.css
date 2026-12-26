@@ -89,3 +89,12 @@ section[id]{scroll-margin-top:22px}
 @media(max-width:700px){.community-board{padding:13px;margin:25px 0}.community-compose{grid-template-columns:1fr}.community-compose button{width:100%}.community-post-meta{gap:7px}.community-post-meta time{width:100%}}
 
 .pop-account-tag{display:block;margin-top:5px;color:var(--accent);font-size:11px;letter-spacing:1.5px;font-weight:700}
+
+
+/* POP account third-party sign-in */
+.pop-auth-divider{display:flex;align-items:center;gap:12px;margin:22px 0 12px;color:var(--muted);font-size:10px;letter-spacing:1.5px}
+.pop-auth-divider::before,.pop-auth-divider::after{content:"";height:1px;flex:1;background:#ffffff28}
+.pop-auth-providers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pop-auth-providers .button{width:100%;min-height:42px}
+.pop-auth-providers .button:disabled{opacity:.55;cursor:wait}
+@media(max-width:420px){.pop-auth-providers{grid-template-columns:1fr}}
