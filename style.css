@@ -110,3 +110,15 @@ section[id]{scroll-margin-top:22px}
 .pop-avatar-upload input[type=file]{max-width:100%;color:var(--muted);font:11px Arial,sans-serif}
 .pop-avatar-upload button{border:0;cursor:pointer}
 .pop-avatar-upload button:disabled{opacity:.55;cursor:wait}
+
+
+/* POP default creature avatars */
+.pop-default-avatars{margin-top:20px;padding-top:18px;border-top:1px solid #ffffff24}
+.pop-default-avatars h4{margin:0 0 8px;color:var(--accent);font:18px Impact,'Arial Narrow',sans-serif;letter-spacing:1px}
+.pop-avatar-options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.pop-avatar-choice{display:grid;place-items:center;gap:6px;min-width:0;padding:10px 4px;background:#101a14;border:1px solid #ffffff28;color:#fff;cursor:pointer}
+.pop-avatar-choice span{font-size:30px;line-height:1.3}
+.pop-avatar-choice small{font-size:9px;color:var(--muted)}
+.pop-avatar-choice.is-selected{border:2px solid var(--accent);background:#263b29}
+.pop-avatar-choice:disabled{opacity:.6;cursor:wait}
+@media(max-width:700px){.pop-avatar-options{grid-template-columns:repeat(3,minmax(0,1fr))}}
