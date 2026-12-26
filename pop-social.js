@@ -11,7 +11,7 @@ root.innerHTML = `
   <div class="pop-social-heading"><div><p class="eyebrow">THE POP COMMUNITY</p><h2>YOUR PEOPLE.<br><em>YOUR PLACE.</em></h2><p>Sign in to find friends by POP tag, manage requests and chat across the POP community.</p></div><div class="pop-social-mark">POP<br><small>FRIENDS</small></div></div>
   <div class="pop-social-card" id="pop-auth">
     <h3>PLAYER LOGIN</h3><p class="pop-social-help">Use the email and password linked to your POP account.</p>
-    <form id="pop-auth-form"><label id="pop-display-name-label">Display name (new accounts)<input id="pop-display-name" type="text" autocomplete="nickname" minlength="2" maxlength="40" placeholder="What should other POP members call you?"></label><label>Email<input id="pop-email" type="email" autocomplete="email" required></label><label>Password<input id="pop-password" type="password" autocomplete="current-password" minlength="6" required></label><div class="pop-social-actions"><button class="button" type="submit">SIGN IN</button><button class="button secondary" type="button" id="pop-signup">CREATE ACCOUNT</button><button class="button secondary" type="button" id="pop-forgot">FORGOT PASSWORD?</button></div></form><div class="pop-auth-divider"><span>OR CONTINUE WITH</span></div><div class="pop-auth-providers" aria-label="Other sign-in options"><button class="button secondary" type="button" data-pop-oauth="apple">Apple</button><button class="button secondary" type="button" data-pop-oauth="google">Google</button><button class="button secondary" type="button" data-pop-oauth="facebook">Facebook</button><button class="button secondary" type="button" data-pop-oauth="azure">Microsoft</button></div><p class="pop-social-message" id="pop-auth-message" role="status"></p>
+    <form id="pop-auth-form"><label id="pop-display-name-label">Display name (new accounts)<input id="pop-display-name" type="text" autocomplete="nickname" minlength="2" maxlength="40" placeholder="What should other POP members call you?"></label><label>Email<input id="pop-email" type="email" autocomplete="email" required></label><label>Password<input id="pop-password" type="password" autocomplete="current-password" minlength="6" required></label><div class="pop-social-actions"><button class="button" type="submit">SIGN IN</button><button class="button secondary" type="button" id="pop-signup">CREATE ACCOUNT</button><button class="button secondary" type="button" id="pop-forgot">FORGOT PASSWORD?</button></div></form><p class="pop-social-message" id="pop-auth-message" role="status"></p>
   </div>
   <div id="pop-member" hidden>
     <div class="pop-social-toolbar"><div class="pop-account-identity"><div id="pop-account-avatar" class="pop-avatar-render" aria-hidden="true">🐔</div><div><span class="pop-social-kicker">SIGNED IN AS</span><strong id="pop-account-label"></strong><small id="pop-account-tag" class="pop-account-tag"></small></div></div><button class="button secondary" id="pop-signout" type="button">SIGN OUT</button></div>
@@ -208,49 +208,51 @@ async function checkAdminAccess() {
   panel.hidden = false;
   await refreshAdminPanel();
 }
+let enteringUserId = null;
 async function enterMemberArea(user) {
+  if (enteringUserId === user.id || currentUser?.id === user.id && !$('#pop-member').hidden) return;
+  enteringUserId = user.id;
   currentUser = user;
   $('#pop-auth').hidden = true; $('#pop-member').hidden = false;
   $('#pop-account-label').textContent = 'Loading profile…';
   $('#pop-account-tag').textContent = '';
-  const { data: profile, error: profileError } = await supabase
-    .from('player_profiles')
-    .select('display_name,pop_tag,avatar_key,avatar_path,avatar_status')
-    .eq('user_id', user.id)
-    .maybeSingle();
-  if (!profileError && profile) {
+  try {
+    const { data: profile, error: profileError } = await supabase
+      .from('player_profiles')
+      .select('display_name,pop_tag,avatar_key,avatar_path,avatar_status')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    if (!profile) throw new Error('Your POP profile could not be found.');
     $('#pop-account-label').textContent = profile.display_name || 'POP player';
     $('#pop-account-tag').textContent = profile.pop_tag || '';
     $('#pop-current-display-name').value = profile.display_name || '';
     const ownAvatar = $('#pop-account-avatar');
     ownAvatar.innerHTML = `<span>${avatarEmoji(profile.avatar_key)}</span>`;
     if (profile.avatar_path && profile.avatar_status === 'approved') {
-      const { data: signed } = await supabase.storage.from('pop-profile-pictures').createSignedUrl(profile.avatar_path, 600);
+      const { data: signed, error: avatarError } = await supabase.storage.from('pop-profile-pictures').createSignedUrl(profile.avatar_path, 600);
+      if (avatarError) console.warn('POP profile picture:', avatarError.message);
       if (signed?.signedUrl) ownAvatar.innerHTML = `<img src="${safeText(signed.signedUrl)}" alt="" />`;
     }
     root.querySelectorAll('[data-avatar]').forEach(button => { const selected = button.dataset.avatar === (profile.avatar_key || 'chook'); button.classList.toggle('is-selected', selected); button.setAttribute('aria-pressed', String(selected)); });
+    await setPresence(true);
+    await refreshSocial();
+    await checkAdminAccess();
+    if (presenceChannel) supabase.removeChannel(presenceChannel);
+    presenceChannel = supabase.channel('pop-presence-' + user.id).on('postgres_changes', { event: '*', schema: 'public', table: 'player_presence' }, () => refreshFriends()).subscribe();
+    if (refreshTimer) clearInterval(refreshTimer);
+    refreshTimer = setInterval(() => { setPresence(true); refreshSocial(); }, 45000);
+  } catch (error) {
+    console.error('Could not initialise POP member area:', error);
+    status('#pop-auth-message', 'You are signed in, but your POP profile could not be loaded. Please refresh and try again.', true);
+    $('#pop-auth').hidden = false;
+    $('#pop-member').hidden = true;
+    currentUser = null;
+    stopLiveUpdates();
+  } finally {
+    enteringUserId = null;
   }
-  await setPresence(true);
-  await refreshSocial();
-  await checkAdminAccess();
-  if (presenceChannel) supabase.removeChannel(presenceChannel);
-  presenceChannel = supabase.channel('pop-presence-' + user.id).on('postgres_changes', { event: '*', schema: 'public', table: 'player_presence' }, () => refreshFriends()).subscribe();
-  if (refreshTimer) clearInterval(refreshTimer);
-  refreshTimer = setInterval(() => { setPresence(true); refreshSocial(); }, 45000);
 }
-
-root.querySelectorAll('[data-pop-oauth]').forEach(button => {
-  button.addEventListener('click', async () => {
-    const provider = button.dataset.popOauth;
-    root.querySelectorAll('[data-pop-oauth]').forEach(item => { item.disabled = true; });
-    status('#pop-auth-message', `Connecting to ${provider === 'azure' ? 'Microsoft' : provider[0].toUpperCase() + provider.slice(1)}…`);
-    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.href.split('#')[0] } });
-    if (error) {
-      status('#pop-auth-message', error.message, true);
-      root.querySelectorAll('[data-pop-oauth]').forEach(item => { item.disabled = false; });
-    }
-  });
-});
 
 $('#pop-auth-form').addEventListener('submit', async event => {
   event.preventDefault();
