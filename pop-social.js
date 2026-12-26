@@ -16,7 +16,7 @@ root.innerHTML = `
   <div id="pop-member" hidden>
     <div class="pop-social-toolbar"><div><span class="pop-social-kicker">SIGNED IN AS</span><strong id="pop-account-label"></strong><small id="pop-account-tag" class="pop-account-tag"></small></div><button class="button secondary" id="pop-signout" type="button">SIGN OUT</button></div>
     <div class="pop-social-columns">
-      <section class="pop-social-card"><h3>FIND A PLAYER</h3><p class="pop-social-help">Enter their exact POP tag, for example POP001.</p><form id="pop-search-form" class="pop-inline-form"><input id="pop-search-tag" aria-label="POP tag" placeholder="POP000" maxlength="20" required><button class="button" type="submit">SEARCH</button></form><div id="pop-search-results" class="pop-social-results" aria-live="polite"></div></section>
+      <section class="pop-social-card"><h3>FIND A PLAYER</h3><p class="pop-social-help">Enter their exact POP tag, for example POP001.</p><form id="pop-search-form" class="pop-inline-form"><input id="pop-search-tag" aria-label="POP tag" placeholder="POP000" maxlength="20" required><button class="button" type="submit">SEARCH</button></form><div id="pop-search-results" class="pop-social-results" aria-live="polite"></div><p class="pop-social-message" id="pop-search-message" role="status" aria-live="polite"></p></section>
       <section class="pop-social-card"><h3>FRIEND REQUESTS</h3><div id="pop-requests" class="pop-social-results">Loading requests…</div></section>
       <section class="pop-social-card"><h3>YOUR FRIENDS</h3><div id="pop-friends" class="pop-social-results">Loading friends…</div></section>
       <section class="pop-social-card pop-chat-card"><h3 id="pop-chat-title">PRIVATE CHAT</h3><p class="pop-social-help" id="pop-chat-hint">Choose a friend to open a private conversation.</p><div id="pop-chat-messages" class="pop-chat-messages" aria-live="polite"></div><form id="pop-chat-form" class="pop-chat-compose"><input id="pop-chat-input" maxlength="4000" placeholder="Write a message…" aria-label="Message" disabled required><button class="button" type="submit" disabled>SEND</button></form></section>
@@ -163,8 +163,28 @@ root.addEventListener('click', async event => {
   const decline = event.target.closest('[data-decline]');
   const chat = event.target.closest('[data-chat]');
   if (add) {
-    const { error } = await supabase.rpc('send_friend_request', { p_target_user_id: add.dataset.add });
-    status('#pop-member-message', error ? error.message : 'Friend request sent.', !!error);
+    if (add.disabled) return;
+    const originalLabel = add.textContent;
+    add.disabled = true;
+    add.textContent = 'SENDING…';
+    status('#pop-search-message', 'Sending friend request…');
+    try {
+      const { data, error } = await supabase.rpc('send_friend_request', { p_target_user_id: add.dataset.add });
+      if (error) {
+        status('#pop-search-message', error.message || 'Friend request could not be sent.', true);
+        add.disabled = false;
+        add.textContent = originalLabel;
+      } else {
+        status('#pop-search-message', data || 'Friend request sent.');
+        add.textContent = 'REQUEST SENT';
+        add.disabled = true;
+        await refreshRequests();
+      }
+    } catch (error) {
+      status('#pop-search-message', error?.message || 'Could not contact the POP server. Please try again.', true);
+      add.disabled = false;
+      add.textContent = originalLabel;
+    }
   } else if (accept || decline) {
     const { error } = await supabase.rpc('respond_friend_request', { p_request_id: (accept || decline).dataset[accept ? 'accept' : 'decline'], p_accept: !!accept });
     status('#pop-member-message', error ? error.message : (accept ? 'Friend request accepted.' : 'Friend request declined.'), !!error);
