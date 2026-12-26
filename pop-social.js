@@ -146,7 +146,11 @@ $('#pop-signup').addEventListener('click', async () => {
     password,
     options: { data: { display_name: displayName } }
   });
-  if (error) { status('#pop-auth-message', error.message, true); return; }
+  if (error) {
+    const duplicateName = error.code === '23505' || /player_profiles_display_name_unique_ci|duplicate key/i.test(error.message || '');
+    status('#pop-auth-message', duplicateName ? 'That display name is already taken. Please choose another one.' : error.message, true);
+    return;
+  }
   if (data.session) await enterMemberArea(data.user);
   else status('#pop-auth-message', 'Account created. Check your email to confirm, then sign in.');
 });
