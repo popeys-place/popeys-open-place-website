@@ -98,7 +98,7 @@ async function openConversation(id, name) {
   $('#pop-chat-input').disabled = false; $('#pop-chat-form button').disabled = false;
   await loadConversation();
   if (messageChannel) supabase.removeChannel(messageChannel);
-  messageChannel = supabase.channel('pop-private-' + currentUser.id + '-' + id)
+  messageChannel = supabase.channel('pop-typing-' + [currentUser.id, id].sort().join('-'))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'private_messages' }, payload => {
       const row = payload.new || payload.old;
       if (row && ((row.sender_id === currentUser.id && row.recipient_id === id) || (row.sender_id === id && row.recipient_id === currentUser.id))) loadConversation();
