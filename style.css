@@ -122,3 +122,10 @@ section[id]{scroll-margin-top:22px}
 .pop-avatar-choice.is-selected{border:2px solid var(--accent);background:#263b29}
 .pop-avatar-choice:disabled{opacity:.6;cursor:wait}
 @media(max-width:700px){.pop-avatar-options{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* POP avatar rendering */
+.pop-account-identity,.pop-friend-identity{display:flex;align-items:center;gap:12px;min-width:0}
+.pop-avatar-render{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#101a14;border:1px solid #b7d36a88;font-size:27px}
+.pop-avatar-render img{width:100%;height:100%;object-fit:cover;display:block}
+.pop-avatar-render.pop-avatar-small{width:40px;height:40px;flex-basis:40px;font-size:21px}
+.pop-friend-identity>div:last-child{display:grid;gap:5px;min-width:0}
