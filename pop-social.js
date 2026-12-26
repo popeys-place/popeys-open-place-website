@@ -77,12 +77,12 @@ async function refreshSocial() {
 }
 async function loadConversation() {
   if (!currentUser || !selectedFriend) return;
-  const { data, error } = await supabase.from('private_messages').select('id,sender_user_id,recipient_user_id,body,created_at,read_at').or(`and(sender_user_id.eq.${currentUser.id},recipient_user_id.eq.${selectedFriend.id}),and(sender_user_id.eq.${selectedFriend.id},recipient_user_id.eq.${currentUser.id})`).order('created_at', { ascending: true }).limit(100);
+  const { data, error } = await supabase.from('private_messages').select('id,sender_id,recipient_id,body,created_at,read_at').or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${selectedFriend.id}),and(sender_id.eq.${selectedFriend.id},recipient_id.eq.${currentUser.id})`).order('created_at', { ascending: true }).limit(100);
   if (error) { status('#pop-member-message', 'Could not load this conversation.', true); return; }
   const messages = data || [];
-  $('#pop-chat-messages').innerHTML = messages.map(m => `<div class="pop-message ${m.sender_user_id === currentUser.id ? 'mine' : 'theirs'}"><p>${safeText(m.body)}</p><time>${new Date(m.created_at).toLocaleString()}</time></div>`).join('') || '<p class="pop-social-help">No messages yet. Say g’day!</p>';
+  $('#pop-chat-messages').innerHTML = messages.map(m => `<div class="pop-message ${m.sender_id === currentUser.id ? 'mine' : 'theirs'}"><p>${safeText(m.body)}</p><time>${new Date(m.created_at).toLocaleString()}</time></div>`).join('') || '<p class="pop-social-help">No messages yet. Say g’day!</p>';
   $('#pop-chat-messages').scrollTop = $('#pop-chat-messages').scrollHeight;
-  const unread = messages.filter(m => m.recipient_user_id === currentUser.id && !m.read_at).map(m => m.id);
+  const unread = messages.filter(m => m.recipient_id === currentUser.id && !m.read_at).map(m => m.id);
   if (unread.length) await supabase.rpc('mark_pop_messages_read', { p_message_ids: unread });
 }
 async function openConversation(id, name) {
@@ -95,7 +95,7 @@ async function openConversation(id, name) {
   messageChannel = supabase.channel('pop-private-' + currentUser.id + '-' + id)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'private_messages' }, payload => {
       const row = payload.new || payload.old;
-      if (row && ((row.sender_user_id === currentUser.id && row.recipient_user_id === id) || (row.sender_user_id === id && row.recipient_user_id === currentUser.id))) loadConversation();
+      if (row && ((row.sender_id === currentUser.id && row.recipient_id === id) || (row.sender_id === id && row.recipient_id === currentUser.id))) loadConversation();
     }).subscribe();
 }
 async function enterMemberArea(user) {
@@ -177,7 +177,7 @@ $('#pop-chat-form').addEventListener('submit', async event => {
   event.preventDefault();
   const body = $('#pop-chat-input').value.trim();
   if (!body || !selectedFriend) return;
-  const { error } = await supabase.from('private_messages').insert({ sender_user_id: currentUser.id, recipient_user_id: selectedFriend.id, body });
+  const { error } = await supabase.from('private_messages').insert({ sender_id: currentUser.id, recipient_id: selectedFriend.id, body });
   if (error) { status('#pop-member-message', 'Message could not be sent: ' + error.message, true); return; }
   $('#pop-chat-input').value = '';
   await loadConversation();
