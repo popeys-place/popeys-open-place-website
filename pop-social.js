@@ -11,7 +11,7 @@ root.innerHTML = `
   <div class="pop-social-heading"><div><p class="eyebrow">THE POP COMMUNITY</p><h2>YOUR PEOPLE.<br><em>YOUR PLACE.</em></h2><p>Sign in to find friends by POP tag, manage requests and chat across the POP community.</p></div><div class="pop-social-mark">POP<br><small>FRIENDS</small></div></div>
   <div class="pop-social-card" id="pop-auth">
     <h3>PLAYER LOGIN</h3><p class="pop-social-help">Use the email and password linked to your POP account.</p>
-    <form id="pop-auth-form"><label>Email<input id="pop-email" type="email" autocomplete="email" required></label><label>Password<input id="pop-password" type="password" autocomplete="current-password" minlength="6" required></label><div class="pop-social-actions"><button class="button" type="submit">SIGN IN</button><button class="button secondary" type="button" id="pop-signup">CREATE ACCOUNT</button><button class="button secondary" type="button" id="pop-forgot">FORGOT PASSWORD?</button></div></form><p class="pop-social-message" id="pop-auth-message" role="status"></p>
+    <form id="pop-auth-form"><label id="pop-display-name-label">Display name (new accounts)<input id="pop-display-name" type="text" autocomplete="nickname" minlength="2" maxlength="40" placeholder="What should other POP members call you?"></label><label>Email<input id="pop-email" type="email" autocomplete="email" required></label><label>Password<input id="pop-password" type="password" autocomplete="current-password" minlength="6" required></label><div class="pop-social-actions"><button class="button" type="submit">SIGN IN</button><button class="button secondary" type="button" id="pop-signup">CREATE ACCOUNT</button><button class="button secondary" type="button" id="pop-forgot">FORGOT PASSWORD?</button></div></form><p class="pop-social-message" id="pop-auth-message" role="status"></p>
   </div>
   <div id="pop-member" hidden>
     <div class="pop-social-toolbar"><div><span class="pop-social-kicker">SIGNED IN AS</span><strong id="pop-account-label"></strong><small id="pop-account-tag" class="pop-account-tag"></small></div><button class="button secondary" id="pop-signout" type="button">SIGN OUT</button></div>
@@ -137,9 +137,15 @@ $('#pop-forgot').addEventListener('click', async () => {
 });
 $('#pop-signup').addEventListener('click', async () => {
   const email = $('#pop-email').value.trim(), password = $('#pop-password').value;
+  const displayName = $('#pop-display-name').value.trim();
+  if (displayName.length < 2) { status('#pop-auth-message', 'Choose a display name of at least 2 characters.', true); $('#pop-display-name').focus(); return; }
   if (!email || password.length < 6) { status('#pop-auth-message', 'Enter an email and a password of at least 6 characters.', true); return; }
   status('#pop-auth-message', 'Creating your account…');
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { display_name: displayName } }
+  });
   if (error) { status('#pop-auth-message', error.message, true); return; }
   if (data.session) await enterMemberArea(data.user);
   else status('#pop-auth-message', 'Account created. Check your email to confirm, then sign in.');
