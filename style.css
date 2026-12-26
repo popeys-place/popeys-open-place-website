@@ -98,3 +98,5 @@ section[id]{scroll-margin-top:22px}
 .pop-auth-providers .button{width:100%;min-height:42px}
 .pop-auth-providers .button:disabled{opacity:.55;cursor:wait}
 @media(max-width:420px){.pop-auth-providers{grid-template-columns:1fr}}
+
+.pop-typing-indicator{min-height:18px;margin:0 auto 5px;width:min(100% - 48px,760px);color:#c8b5ff;font-size:11px;font-style:italic}.pop-typing-indicator[hidden]{display:none}
