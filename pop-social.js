@@ -20,7 +20,7 @@ root.innerHTML = `
       <section class="pop-social-card"><h3>FIND A PLAYER</h3><p class="pop-social-help">Enter their exact POP tag, for example POP001.</p><form id="pop-search-form" class="pop-inline-form"><input id="pop-search-tag" aria-label="POP tag" placeholder="POP000" maxlength="20" required><button class="button" type="submit">SEARCH</button></form><div id="pop-search-results" class="pop-social-results" aria-live="polite"></div><p class="pop-social-message" id="pop-search-message" role="status" aria-live="polite"></p></section>
       <section class="pop-social-card"><h3>FRIEND REQUESTS</h3><div id="pop-requests" class="pop-social-results">Loading requests…</div></section>
       <section class="pop-social-card"><h3>YOUR FRIENDS</h3><div id="pop-friends" class="pop-social-results">Loading friends…</div></section>
-      <section class="pop-social-card pop-chat-card"><h3 id="pop-chat-title">PRIVATE CHAT</h3><p class="pop-social-help" id="pop-chat-hint">Choose a friend to open a private conversation.</p><div id="pop-chat-messages" class="pop-chat-messages" aria-live="polite"></div><form id="pop-chat-form" class="pop-chat-compose"><input id="pop-chat-input" maxlength="4000" placeholder="Write a message…" aria-label="Message" disabled required><button class="button" type="submit" disabled>SEND</button></form></section>
+      <section class="pop-social-card pop-chat-card"><h3 id="pop-chat-title">PRIVATE CHAT</h3><p class="pop-social-help" id="pop-chat-hint">Choose a friend to open a private conversation.</p><div id="pop-chat-messages" class="pop-chat-messages" aria-live="polite"></div><p id="pop-chat-typing" class="pop-typing-indicator" aria-live="polite" hidden></p><form id="pop-chat-form" class="pop-chat-compose"><input id="pop-chat-input" maxlength="4000" placeholder="Write a message…" aria-label="Message" disabled required><button class="button" type="submit" disabled>SEND</button></form></section>
     </div>
     <p class="pop-social-message" id="pop-member-message" role="status"></p>
   </div>`;
@@ -30,6 +30,8 @@ let currentUser = null;
 let selectedFriend = null;
 let messageChannel = null;
 let presenceChannel = null;
+let typingTimeout = null;
+let remoteTypingTimeout = null;
 let refreshTimer = null;
 
 function status(selector, message, isError = false) {
@@ -87,6 +89,9 @@ async function loadConversation() {
   if (unread.length) await supabase.rpc('mark_pop_messages_read', { p_message_ids: unread });
 }
 async function openConversation(id, name) {
+  if (typingTimeout) clearTimeout(typingTimeout);
+  if (remoteTypingTimeout) clearTimeout(remoteTypingTimeout);
+  $('#pop-chat-typing').hidden = true;
   selectedFriend = { id, name };
   $('#pop-chat-title').textContent = 'CHAT · ' + name;
   $('#pop-chat-hint').textContent = 'Private conversation with ' + name;
@@ -97,6 +102,13 @@ async function openConversation(id, name) {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'private_messages' }, payload => {
       const row = payload.new || payload.old;
       if (row && ((row.sender_id === currentUser.id && row.recipient_id === id) || (row.sender_id === id && row.recipient_id === currentUser.id))) loadConversation();
+    })
+    .on('broadcast', { event: 'typing' }, ({ payload }) => {
+      if (!payload || payload.sender_id === currentUser.id || payload.sender_id !== id) return;
+      $('#pop-chat-typing').textContent = payload.typing ? '✍️ ' + name + ' is typing…' : '';
+      $('#pop-chat-typing').hidden = !payload.typing;
+      if (remoteTypingTimeout) clearTimeout(remoteTypingTimeout);
+      if (payload.typing) remoteTypingTimeout = setTimeout(() => { $('#pop-chat-typing').hidden = true; }, 2200);
     }).subscribe();
 }
 async function enterMemberArea(user) {
@@ -248,7 +260,23 @@ root.addEventListener('click', async event => {
     await openConversation(chat.dataset.chat, chat.dataset.name || 'Friend');
   }
 });
+function sendTypingState(typing) {
+  if (!messageChannel || !selectedFriend || !currentUser) return;
+  messageChannel.send({ type: 'broadcast', event: 'typing', payload: { sender_id: currentUser.id, typing } });
+}
+$('#pop-chat-input').addEventListener('input', () => {
+  if (!selectedFriend) return;
+  sendTypingState(true);
+  if (typingTimeout) clearTimeout(typingTimeout);
+  typingTimeout = setTimeout(() => sendTypingState(false), 1600);
+});
+$('#pop-chat-input').addEventListener('blur', () => {
+  if (typingTimeout) clearTimeout(typingTimeout);
+  sendTypingState(false);
+});
 $('#pop-chat-form').addEventListener('submit', async event => {
+  if (typingTimeout) clearTimeout(typingTimeout);
+  sendTypingState(false);
   event.preventDefault();
   const body = $('#pop-chat-input').value.trim();
   if (!body || !selectedFriend) return;
