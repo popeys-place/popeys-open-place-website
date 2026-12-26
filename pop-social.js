@@ -99,6 +99,7 @@ async function openConversation(id, name) {
   $('#pop-chat-input').disabled = false; $('#pop-chat-form button').disabled = false;
   await loadConversation();
   if (messageChannel) supabase.removeChannel(messageChannel);
+  typingChannelReady = false;
   messageChannel = supabase.channel('pop-typing-' + [currentUser.id, id].sort().join('-'))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'private_messages' }, payload => {
       const row = payload.new || payload.old;
