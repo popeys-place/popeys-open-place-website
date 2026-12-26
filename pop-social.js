@@ -15,6 +15,7 @@ root.innerHTML = `
   </div>
   <div id="pop-member" hidden>
     <div class="pop-social-toolbar"><div><span class="pop-social-kicker">SIGNED IN AS</span><strong id="pop-account-label"></strong><small id="pop-account-tag" class="pop-account-tag"></small></div><button class="button secondary" id="pop-signout" type="button">SIGN OUT</button></div>
+    <section class="pop-social-card" id="pop-profile-card"><h3>YOUR POP PROFILE</h3><p class="pop-social-help">Your display name is what other members see. Your POP tag stays the same.</p><form id="pop-display-name-form" class="pop-inline-form"><input id="pop-current-display-name" type="text" minlength="2" maxlength="40" autocomplete="nickname" aria-label="Display name" required><button class="button" type="submit">SAVE NAME</button></form><p class="pop-social-message" id="pop-display-name-message" role="status" aria-live="polite"></p></section>
     <div class="pop-social-columns">
       <section class="pop-social-card"><h3>FIND A PLAYER</h3><p class="pop-social-help">Enter their exact POP tag, for example POP001.</p><form id="pop-search-form" class="pop-inline-form"><input id="pop-search-tag" aria-label="POP tag" placeholder="POP000" maxlength="20" required><button class="button" type="submit">SEARCH</button></form><div id="pop-search-results" class="pop-social-results" aria-live="polite"></div><p class="pop-social-message" id="pop-search-message" role="status" aria-live="polite"></p></section>
       <section class="pop-social-card"><h3>FRIEND REQUESTS</h3><div id="pop-requests" class="pop-social-results">Loading requests…</div></section>
@@ -105,10 +106,13 @@ async function enterMemberArea(user) {
   $('#pop-account-tag').textContent = '';
   const { data: profile, error: profileError } = await supabase
     .from('player_profiles')
-    .select('pop_tag')
+    .select('display_name,pop_tag')
     .eq('user_id', user.id)
     .maybeSingle();
-  if (!profileError && profile?.pop_tag) $('#pop-account-tag').textContent = profile.pop_tag;
+  if (!profileError && profile) {
+    $('#pop-account-tag').textContent = profile.pop_tag || '';
+    $('#pop-current-display-name').value = profile.display_name || '';
+  }
   await setPresence(true);
   await refreshSocial();
   if (presenceChannel) supabase.removeChannel(presenceChannel);
@@ -156,6 +160,33 @@ $('#pop-signup').addEventListener('click', async () => {
 });
 $('#pop-signout').addEventListener('click', async () => {
   await setPresence(false); await supabase.auth.signOut(); showSignedOut();
+});
+$('#pop-display-name-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const displayName = $('#pop-current-display-name').value.trim();
+  if (displayName.length < 2) {
+    status('#pop-display-name-message', 'Display name must be at least 2 characters.', true);
+    return;
+  }
+  const saveButton = $('#pop-display-name-form button');
+  saveButton.disabled = true;
+  status('#pop-display-name-message', 'Saving display name…');
+  try {
+    const { error } = await supabase.from('player_profiles')
+      .update({ display_name: displayName, updated_at: new Date().toISOString() })
+      .eq('user_id', currentUser.id);
+    if (error) {
+      const duplicateName = error.code === '23505' || /player_profiles_display_name_unique_ci|duplicate key/i.test(error.message || '');
+      status('#pop-display-name-message', duplicateName ? 'That display name is already taken. Please choose another one.' : 'Could not save your display name. Please try again.', true);
+    } else {
+      status('#pop-display-name-message', 'Display name updated!');
+      await refreshFriends();
+    }
+  } catch (error) {
+    status('#pop-display-name-message', 'Could not save your display name. Please try again.', true);
+  } finally {
+    saveButton.disabled = false;
+  }
 });
 $('#pop-search-form').addEventListener('submit', async event => {
   event.preventDefault();
