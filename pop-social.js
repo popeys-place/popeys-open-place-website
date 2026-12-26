@@ -14,7 +14,7 @@ root.innerHTML = `
     <form id="pop-auth-form"><label id="pop-display-name-label">Display name (new accounts)<input id="pop-display-name" type="text" autocomplete="nickname" minlength="2" maxlength="40" placeholder="What should other POP members call you?"></label><label>Email<input id="pop-email" type="email" autocomplete="email" required></label><label>Password<input id="pop-password" type="password" autocomplete="current-password" minlength="6" required></label><div class="pop-social-actions"><button class="button" type="submit">SIGN IN</button><button class="button secondary" type="button" id="pop-signup">CREATE ACCOUNT</button><button class="button secondary" type="button" id="pop-forgot">FORGOT PASSWORD?</button></div></form><div class="pop-auth-divider"><span>OR CONTINUE WITH</span></div><div class="pop-auth-providers" aria-label="Other sign-in options"><button class="button secondary" type="button" data-pop-oauth="apple">Apple</button><button class="button secondary" type="button" data-pop-oauth="google">Google</button><button class="button secondary" type="button" data-pop-oauth="facebook">Facebook</button><button class="button secondary" type="button" data-pop-oauth="azure">Microsoft</button></div><p class="pop-social-message" id="pop-auth-message" role="status"></p>
   </div>
   <div id="pop-member" hidden>
-    <div class="pop-social-toolbar"><div><span class="pop-social-kicker">SIGNED IN AS</span><strong id="pop-account-label"></strong><small id="pop-account-tag" class="pop-account-tag"></small></div><button class="button secondary" id="pop-signout" type="button">SIGN OUT</button></div>
+    <div class="pop-social-toolbar"><div class="pop-account-identity"><div id="pop-account-avatar" class="pop-avatar-render" aria-hidden="true">🐔</div><div><span class="pop-social-kicker">SIGNED IN AS</span><strong id="pop-account-label"></strong><small id="pop-account-tag" class="pop-account-tag"></small></div></div><button class="button secondary" id="pop-signout" type="button">SIGN OUT</button></div>
     <section class="pop-social-card" id="pop-profile-card"><h3>YOUR POP PROFILE</h3><p class="pop-social-help">Your display name is what other members see. Your POP tag stays the same.</p><form id="pop-display-name-form" class="pop-inline-form"><input id="pop-current-display-name" type="text" minlength="2" maxlength="40" autocomplete="nickname" aria-label="Display name" required><button class="button" type="submit">SAVE NAME</button></form><p class="pop-social-message" id="pop-display-name-message" role="status" aria-live="polite"></p>
       <div class="pop-default-avatars"><h4>CHOOSE A POP CREATURE</h4><p class="pop-social-help">Pick a default creature portrait. These choices are available straight away.</p><div class="pop-avatar-options" role="group" aria-label="Default POP creature avatars">
         <button type="button" class="pop-avatar-choice" data-avatar="chook" aria-pressed="false"><span>🐔</span><small>Chook</small></button>
@@ -47,6 +47,9 @@ let refreshTimer = null;
 function status(selector, message, isError = false) {
   const el = $(selector); el.textContent = message || ''; el.classList.toggle('is-error', isError);
 }
+function avatarEmoji(key) {
+  return ({ chook: '🐔', boar: '🐗', roo: '🦘', galah: '🦜', cockatoo: '🦤', 'red-ant': '🐜' })[key] || '🐔';
+}
 function safeText(value) {
   const el = document.createElement('span'); el.textContent = value ?? ''; return el.innerHTML;
 }
@@ -74,8 +77,26 @@ async function refreshFriends() {
   const { data, error } = await supabase.rpc('list_friends');
   if (error) { $('#pop-friends').textContent = 'Could not load friends.'; return; }
   if (!data?.length) { $('#pop-friends').textContent = 'No friends yet. Search by POP tag to add someone.'; return; }
-  $('#pop-friends').innerHTML = data.map(friend => `
-    <div class="pop-result-row"><div><strong>${safeText(friend.friend_display_name || friend.friend_toon_name || 'Player')}</strong><small>${safeText(friend.friend_pop_tag)} · Lv ${Number(friend.friend_level || 1)} · <i class="${friend.friend_is_online ? 'online' : 'offline'}">${friend.friend_is_online ? 'Online' : 'Offline'}</i></small></div><button type="button" class="pop-mini-button" data-chat="${safeText(friend.friend_user_id)}" data-name="${safeText(friend.friend_toon_name || friend.friend_pop_tag)}">CHAT</button></div>`).join('');
+  const ids = data.map(friend => friend.friend_user_id).filter(Boolean);
+  const { data: profiles } = await supabase.from('player_profiles')
+    .select('user_id,avatar_key,avatar_path,avatar_status')
+    .in('user_id', ids);
+  const profileById = new Map((profiles || []).map(profile => [profile.user_id, profile]));
+  const avatarUrls = new Map();
+  await Promise.all((profiles || []).filter(profile => profile.avatar_path && profile.avatar_status === 'approved')
+    .map(async profile => {
+      const { data: signed } = await supabase.storage.from('pop-profile-pictures').createSignedUrl(profile.avatar_path, 600);
+      if (signed?.signedUrl) avatarUrls.set(profile.user_id, signed.signedUrl);
+    }));
+  $('#pop-friends').innerHTML = data.map(friend => {
+    const profile = profileById.get(friend.friend_user_id);
+    const imageUrl = avatarUrls.get(friend.friend_user_id);
+    const avatar = imageUrl
+      ? `<img src="${safeText(imageUrl)}" alt="" loading="lazy">`
+      : `<span>${avatarEmoji(profile?.avatar_key)}</span>`;
+    return `
+    <div class="pop-result-row"><div class="pop-friend-identity"><div class="pop-avatar-render pop-avatar-small">${avatar}</div><div><strong>${safeText(friend.friend_display_name || friend.friend_toon_name || 'Player')}</strong><small>${safeText(friend.friend_pop_tag)} · Lv ${Number(friend.friend_level || 1)} · <i class="${friend.friend_is_online ? 'online' : 'offline'}">${friend.friend_is_online ? 'Online' : 'Offline'}</i></small></div></div><button type="button" class="pop-mini-button" data-chat="${safeText(friend.friend_user_id)}" data-name="${safeText(friend.friend_toon_name || friend.friend_pop_tag)}">CHAT</button></div>`;
+  }).join('');
 }
 async function refreshRequests() {
   const { data, error } = await supabase.rpc('list_friend_requests');
@@ -129,13 +150,19 @@ async function enterMemberArea(user) {
   $('#pop-account-tag').textContent = '';
   const { data: profile, error: profileError } = await supabase
     .from('player_profiles')
-    .select('display_name,pop_tag,avatar_key')
+    .select('display_name,pop_tag,avatar_key,avatar_path,avatar_status')
     .eq('user_id', user.id)
     .maybeSingle();
   if (!profileError && profile) {
     $('#pop-account-label').textContent = profile.display_name || 'POP player';
     $('#pop-account-tag').textContent = profile.pop_tag || '';
     $('#pop-current-display-name').value = profile.display_name || '';
+    const ownAvatar = $('#pop-account-avatar');
+    ownAvatar.innerHTML = `<span>${avatarEmoji(profile.avatar_key)}</span>`;
+    if (profile.avatar_path && profile.avatar_status === 'approved') {
+      const { data: signed } = await supabase.storage.from('pop-profile-pictures').createSignedUrl(profile.avatar_path, 600);
+      if (signed?.signedUrl) ownAvatar.innerHTML = `<img src="${safeText(signed.signedUrl)}" alt="" />`;
+    }
     root.querySelectorAll('[data-avatar]').forEach(button => { const selected = button.dataset.avatar === (profile.avatar_key || 'chook'); button.classList.toggle('is-selected', selected); button.setAttribute('aria-pressed', String(selected)); });
   }
   await setPresence(true);
