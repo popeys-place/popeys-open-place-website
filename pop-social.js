@@ -31,6 +31,15 @@ root.innerHTML = `
       <section class="pop-social-card"><h3>YOUR FRIENDS</h3><div id="pop-friends" class="pop-social-results">Loading friends…</div></section>
       <section class="pop-social-card pop-chat-card"><h3 id="pop-chat-title">PRIVATE CHAT</h3><p class="pop-social-help" id="pop-chat-hint">Choose a friend to open a private conversation.</p><div id="pop-chat-messages" class="pop-chat-messages" aria-live="polite"></div><p id="pop-chat-typing" class="pop-typing-indicator" aria-live="polite" hidden></p><form id="pop-chat-form" class="pop-chat-compose"><input id="pop-chat-input" maxlength="4000" placeholder="Write a message…" aria-label="Message" disabled required><button class="button" type="submit" disabled>SEND</button></form></section>
     </div>
+    <section class="pop-social-card pop-admin-panel" id="pop-admin-panel" hidden>
+      <div class="pop-admin-heading"><div><span class="pop-social-kicker">RESTRICTED ACCESS</span><h3>POP ADMINISTRATION</h3><p class="pop-social-help">Review profile pictures and reports, and manage trusted POP moderators.</p></div><button class="button secondary" id="pop-admin-refresh" type="button">REFRESH</button></div>
+      <div class="pop-admin-grid">
+        <section><h4>PENDING PROFILE PICTURES</h4><div id="pop-admin-pictures" class="pop-admin-list">Loading…</div></section>
+        <section><h4>OPEN MEMBER REPORTS</h4><div id="pop-admin-reports" class="pop-admin-list">Loading…</div></section>
+        <section class="pop-admin-roles"><h4>ADMINISTRATORS</h4><form id="pop-admin-grant-form" class="pop-inline-form"><input id="pop-admin-pop-tag" placeholder="POP tag" maxlength="20" aria-label="POP tag to make admin" required><button class="button" type="submit">GRANT ADMIN</button></form><div id="pop-admin-roles-list" class="pop-admin-list">Loading…</div></section>
+      </div>
+      <p class="pop-social-message" id="pop-admin-message" role="status" aria-live="polite"></p>
+    </section>
     <p class="pop-social-message" id="pop-member-message" role="status"></p>
   </div>`;
 
@@ -143,6 +152,62 @@ async function openConversation(id, name) {
       if (payload.typing) remoteTypingTimeout = setTimeout(() => { $('#pop-chat-typing').hidden = true; }, 2200);
     }).subscribe(status => { typingChannelReady = status === 'SUBSCRIBED'; });
 }
+async function refreshAdminPanel() {
+  const panel = $('#pop-admin-panel');
+  if (!currentUser || panel.hidden) return;
+  status('#pop-admin-message', 'Refreshing administration data…');
+  const [pendingResult, reportsResult, adminsResult] = await Promise.all([
+    supabase.from('player_profiles').select('user_id,display_name,pop_tag,avatar_path,avatar_status').eq('avatar_status','pending').not('avatar_path','is',null).order('updated_at',{ascending:false}).limit(50),
+    supabase.from('profile_picture_reports').select('id,reporter_id,reported_user_id,reason,status,created_at').eq('status','open').order('created_at',{ascending:true}).limit(100),
+    supabase.from('pop_admins').select('user_id,assigned_by,created_at').order('created_at',{ascending:true})
+  ]);
+  if (pendingResult.error) $('#pop-admin-pictures').textContent = 'Could not load pending pictures.';
+  else if (!pendingResult.data?.length) $('#pop-admin-pictures').textContent = 'No pictures awaiting review.';
+  else {
+    const rows = await Promise.all(pendingResult.data.map(async profile => {
+      const { data: signed } = await supabase.storage.from('pop-profile-pictures').createSignedUrl(profile.avatar_path, 600);
+      const img = signed?.signedUrl ? `<img src="${safeText(signed.signedUrl)}" alt="Pending picture for ${safeText(profile.display_name || profile.pop_tag)}">` : '<p>Picture preview unavailable.</p>';
+      return `<article class="pop-admin-item"><div class="pop-admin-preview">${img}</div><div class="pop-admin-item-copy"><strong>${safeText(profile.display_name || 'POP member')}</strong><small>${safeText(profile.pop_tag || '')}</small><div class="pop-row-actions"><button type="button" class="pop-mini-button" data-avatar-review="approve" data-user="${safeText(profile.user_id)}">APPROVE</button><button type="button" class="pop-mini-button muted" data-avatar-review="reject" data-user="${safeText(profile.user_id)}">REJECT</button></div></div></article>`;
+    }));
+    $('#pop-admin-pictures').innerHTML = rows.join('');
+  }
+  const reportRows = reportsResult.data || [];
+  const ids = [...new Set(reportRows.flatMap(row => [row.reporter_id,row.reported_user_id]))];
+  let reportProfiles = [];
+  if (ids.length) {
+    const { data } = await supabase.from('player_profiles').select('user_id,display_name,pop_tag').in('user_id',ids);
+    reportProfiles = data || [];
+  }
+  const profileMap = new Map(reportProfiles.map(profile => [profile.user_id,profile]));
+  if (reportsResult.error) $('#pop-admin-reports').textContent = 'Could not load reports.';
+  else if (!reportRows.length) $('#pop-admin-reports').textContent = 'No open reports.';
+  else $('#pop-admin-reports').innerHTML = reportRows.map(report => {
+    const reporter = profileMap.get(report.reporter_id);
+    const target = profileMap.get(report.reported_user_id);
+    return `<article class="pop-admin-item"><div class="pop-admin-item-copy"><strong>${safeText(target?.display_name || target?.pop_tag || 'POP member')}</strong><small>Reported by ${safeText(reporter?.display_name || reporter?.pop_tag || 'Member')} · ${new Date(report.created_at).toLocaleString()}</small><p>${safeText(report.reason || 'No reason supplied')}</p><div class="pop-row-actions"><button type="button" class="pop-mini-button" data-report-review="reviewed" data-report="${safeText(report.id)}">MARK REVIEWED</button><button type="button" class="pop-mini-button muted" data-report-review="dismissed" data-report="${safeText(report.id)}">DISMISS</button></div></div></article>`;
+  }).join('');
+  if (adminsResult.error) $('#pop-admin-roles-list').textContent = 'Could not load administrators.';
+  else if (!adminsResult.data?.length) $('#pop-admin-roles-list').textContent = 'No administrators found.';
+  else {
+    const adminIds = adminsResult.data.map(row => row.user_id);
+    const { data: adminProfiles } = await supabase.from('player_profiles').select('user_id,display_name,pop_tag').in('user_id',adminIds);
+    const adminMap = new Map((adminProfiles || []).map(profile => [profile.user_id,profile]));
+    $('#pop-admin-roles-list').innerHTML = adminsResult.data.map(admin => {
+      const profile = adminMap.get(admin.user_id);
+      const protectedAdmin = ['90aa8512-1e04-4a3b-844a-d62d8a66057b','c87e2f21-693d-4e24-85bb-fcc41629329b'].includes(admin.user_id);
+      return `<div class="pop-admin-role"><span><strong>${safeText(profile?.display_name || 'POP administrator')}</strong><small>${safeText(profile?.pop_tag || '')}${protectedAdmin ? ' · FOUNDATIONAL ADMIN' : ''}</small></span>${protectedAdmin ? '' : `<button type="button" class="pop-mini-button muted" data-admin-revoke="${safeText(admin.user_id)}">REVOKE</button>`}</div>`;
+    }).join('');
+  }
+  status('#pop-admin-message', '');
+}
+async function checkAdminAccess() {
+  const panel = $('#pop-admin-panel');
+  panel.hidden = true;
+  const { data, error } = await supabase.rpc('is_pop_admin');
+  if (error || data !== true) return;
+  panel.hidden = false;
+  await refreshAdminPanel();
+}
 async function enterMemberArea(user) {
   currentUser = user;
   $('#pop-auth').hidden = true; $('#pop-member').hidden = false;
@@ -167,6 +232,7 @@ async function enterMemberArea(user) {
   }
   await setPresence(true);
   await refreshSocial();
+  await checkAdminAccess();
   if (presenceChannel) supabase.removeChannel(presenceChannel);
   presenceChannel = supabase.channel('pop-presence-' + user.id).on('postgres_changes', { event: '*', schema: 'public', table: 'player_presence' }, () => refreshFriends()).subscribe();
   if (refreshTimer) clearInterval(refreshTimer);
@@ -298,6 +364,21 @@ $('#pop-avatar-form').addEventListener('submit', async event => {
   }
 });
 
+$('#pop-admin-refresh').addEventListener('click', refreshAdminPanel);
+$('#pop-admin-grant-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const tag = $('#pop-admin-pop-tag').value.trim().toUpperCase();
+  if (!tag) return;
+  status('#pop-admin-message','Looking up POP member…');
+  const { data: profiles, error: lookupError } = await supabase.from('player_profiles').select('user_id,pop_tag,display_name').eq('pop_tag',tag).limit(2);
+  if (lookupError || !profiles?.length) { status('#pop-admin-message','No member found for that POP tag.',true); return; }
+  if (profiles.length !== 1) { status('#pop-admin-message','That POP tag did not identify one member.',true); return; }
+  const target = profiles[0];
+  const { error } = await supabase.from('pop_admins').insert({user_id:target.user_id,assigned_by:currentUser.id});
+  status('#pop-admin-message',error ? (error.code === '23505' ? 'That member is already an administrator.' : 'Could not grant administrator access.') : 'Administrator access granted to '+(target.display_name || target.pop_tag)+'.',!!error);
+  if (!error) $('#pop-admin-pop-tag').value = '';
+  await refreshAdminPanel();
+});
 $('#pop-search-form').addEventListener('submit', async event => {
   event.preventDefault();
   const tag = $('#pop-search-tag').value.trim().toUpperCase();
@@ -327,7 +408,35 @@ root.addEventListener('click', async event => {
   const accept = event.target.closest('[data-accept]');
   const decline = event.target.closest('[data-decline]');
   const chat = event.target.closest('[data-chat]');
-  if (add) {
+  const avatarReview = event.target.closest('[data-avatar-review]');
+  const reportReview = event.target.closest('[data-report-review]');
+  const adminRevoke = event.target.closest('[data-admin-revoke]');
+  if (avatarReview && currentUser) {
+    avatarReview.disabled = true;
+    const decision = avatarReview.dataset.avatarReview;
+    const { error } = await supabase.from('player_profiles').update({
+      avatar_status: decision === 'approve' ? 'approved' : 'rejected',
+      avatar_reviewed_at: new Date().toISOString(),
+      avatar_reviewed_by: currentUser.id,
+      updated_at: new Date().toISOString()
+    }).eq('user_id', avatarReview.dataset.user).eq('avatar_status','pending');
+    status('#pop-admin-message', error ? 'Could not update that picture.' : (decision === 'approve' ? 'Picture approved.' : 'Picture rejected.'), !!error);
+    await refreshAdminPanel();
+  } else if (reportReview && currentUser) {
+    reportReview.disabled = true;
+    const { error } = await supabase.from('profile_picture_reports').update({
+      status: reportReview.dataset.reportReview,
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: currentUser.id
+    }).eq('id', reportReview.dataset.report);
+    status('#pop-admin-message', error ? 'Could not update that report.' : 'Report updated.', !!error);
+    await refreshAdminPanel();
+  } else if (adminRevoke && currentUser) {
+    adminRevoke.disabled = true;
+    const { error } = await supabase.from('pop_admins').delete().eq('user_id',adminRevoke.dataset.adminRevoke);
+    status('#pop-admin-message', error ? 'Could not revoke that admin role.' : 'Administrator role revoked.', !!error);
+    await refreshAdminPanel();
+  } else if (add) {
     if (add.disabled) return;
     const originalLabel = add.textContent;
     add.disabled = true;
