@@ -15,7 +15,8 @@ root.innerHTML = `
   </div>
   <div id="pop-member" hidden>
     <div class="pop-social-toolbar"><div><span class="pop-social-kicker">SIGNED IN AS</span><strong id="pop-account-label"></strong><small id="pop-account-tag" class="pop-account-tag"></small></div><button class="button secondary" id="pop-signout" type="button">SIGN OUT</button></div>
-    <section class="pop-social-card" id="pop-profile-card"><h3>YOUR POP PROFILE</h3><p class="pop-social-help">Your display name is what other members see. Your POP tag stays the same.</p><form id="pop-display-name-form" class="pop-inline-form"><input id="pop-current-display-name" type="text" minlength="2" maxlength="40" autocomplete="nickname" aria-label="Display name" required><button class="button" type="submit">SAVE NAME</button></form><p class="pop-social-message" id="pop-display-name-message" role="status" aria-live="polite"></p></section>
+    <section class="pop-social-card" id="pop-profile-card"><h3>YOUR POP PROFILE</h3><p class="pop-social-help">Your display name is what other members see. Your POP tag stays the same.</p><form id="pop-display-name-form" class="pop-inline-form"><input id="pop-current-display-name" type="text" minlength="2" maxlength="40" autocomplete="nickname" aria-label="Display name" required><button class="button" type="submit">SAVE NAME</button></form><p class="pop-social-message" id="pop-display-name-message" role="status" aria-live="polite"></p>
+      <div class="pop-avatar-upload"><h4>PROFILE PICTURE</h4><p class="pop-social-help">Upload a JPEG, PNG or WebP image (maximum 5 MB). Your picture stays private until the automatic check approves it.</p><form id="pop-avatar-form"><label for="pop-avatar-file">Choose a picture</label><input id="pop-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" required><button class="button" type="submit">UPLOAD & CHECK</button></form><p class="pop-social-message" id="pop-avatar-message" role="status" aria-live="polite"></p></div></section>
     <div class="pop-social-columns">
       <section class="pop-social-card"><h3>FIND A PLAYER</h3><p class="pop-social-help">Enter their exact POP tag, for example POP001.</p><form id="pop-search-form" class="pop-inline-form"><input id="pop-search-tag" aria-label="POP tag" placeholder="POP000" maxlength="20" required><button class="button" type="submit">SEARCH</button></form><div id="pop-search-results" class="pop-social-results" aria-live="polite"></div><p class="pop-social-message" id="pop-search-message" role="status" aria-live="polite"></p></section>
       <section class="pop-social-card"><h3>FRIEND REQUESTS</h3><div id="pop-requests" class="pop-social-results">Loading requests…</div></section>
@@ -216,6 +217,51 @@ $('#pop-display-name-form').addEventListener('submit', async event => {
     saveButton.disabled = false;
   }
 });
+$('#pop-avatar-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!currentUser) return;
+  const file = $('#pop-avatar-file').files?.[0];
+  if (!file) { status('#pop-avatar-message', 'Choose a picture first.', true); return; }
+  const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+  if (!allowed.includes(file.type)) { status('#pop-avatar-message', 'Please choose a JPEG, PNG or WebP image.', true); return; }
+  if (file.size > 5 * 1024 * 1024) { status('#pop-avatar-message', 'The picture must be 5 MB or smaller.', true); return; }
+
+  const button = $('#pop-avatar-form button');
+  button.disabled = true;
+  status('#pop-avatar-message', 'Uploading your picture privately…');
+  const ext = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
+  const path = currentUser.id + '/' + crypto.randomUUID() + '.' + ext;
+  try {
+    const { error: uploadError } = await supabase.storage.from('pop-profile-pictures')
+      .upload(path, file, { contentType: file.type, upsert: false });
+    if (uploadError) throw uploadError;
+
+    const { error: profileError } = await supabase.from('player_profiles')
+      .update({ avatar_path: path, avatar_status: 'pending', avatar_reviewed_at: null, avatar_reviewed_by: null, updated_at: new Date().toISOString() })
+      .eq('user_id', currentUser.id);
+    if (profileError) {
+      await supabase.storage.from('pop-profile-pictures').remove([path]);
+      throw profileError;
+    }
+
+    status('#pop-avatar-message', 'Picture uploaded. AI is checking it now…');
+    const { data, error: moderationError } = await supabase.functions.invoke('moderate-profile-picture', { body: {} });
+    if (moderationError) throw moderationError;
+    if (data?.decision === 'approved') {
+      status('#pop-avatar-message', '✅ Your picture passed the automatic check and is approved.');
+    } else if (data?.decision === 'rejected') {
+      status('#pop-avatar-message', 'This picture was declined by the automatic check. You can try another picture or contact a POP admin.');
+    } else {
+      status('#pop-avatar-message', data?.message || 'Your picture is still awaiting review.');
+    }
+  } catch (error) {
+    console.error('POP profile picture upload:', error);
+    status('#pop-avatar-message', error?.message || 'The picture could not be uploaded or checked. It has not been approved.', true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
 $('#pop-search-form').addEventListener('submit', async event => {
   event.preventDefault();
   const tag = $('#pop-search-tag').value.trim().toUpperCase();
