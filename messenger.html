@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101b16">
+<meta name="description" content="Private POP Messenger. Chat with your friends across Popey's Open Place.">
+<title>POP Messenger | Popey's Open Place</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.messenger-page{min-height:calc(100vh - 150px);padding:54px 8vw 80px;background:#101b16}
+.messenger-intro{max-width:1100px;margin:0 auto 28px}
+.messenger-intro h1{font-size:clamp(42px,7vw,68px);line-height:1;margin:8px 0 12px}
+.messenger-intro p:last-child{max-width:650px;color:var(--muted);font-size:13px;line-height:1.8}
+.messenger-shell{max-width:1100px;margin:auto}
+.messenger-shell .pop-social-section{padding:0;background:transparent;border:0}
+.messenger-shell .pop-social-heading{display:none}
+.messenger-shell #pop-profile-card{display:none!important}
+.messenger-shell .pop-social-columns>section:nth-child(1),
+.messenger-shell .pop-social-columns>section:nth-child(2){display:none!important}
+.messenger-shell .pop-social-columns{grid-template-columns:minmax(240px,.75fr) minmax(0,1.5fr);align-items:start}
+.messenger-shell .pop-chat-card{grid-column:auto;position:sticky;top:18px}
+.messenger-shell .pop-chat-messages{height:min(52vh,520px)}
+.messenger-shell #pop-auth{max-width:520px}
+.messenger-back{display:inline-flex;margin-top:22px}
+@media(max-width:760px){
+ .messenger-page{padding:42px 6vw 60px}
+ .messenger-shell .pop-social-columns{grid-template-columns:1fr}
+ .messenger-shell .pop-chat-card{position:static}
+ .messenger-shell .pop-chat-messages{height:42vh;min-height:220px}
+}
+</style>
+</head>
+<body>
+<header>
+<a class="brand" href="index.html"><span class="mark">POP</span><span>POPEY'S <b>OPEN PLACE</b><small>THE OFFICIAL HOME</small></span></a>
+<nav><a href="index.html">HOME</a><a href="index.html#pop-social">MEMBERS AREA</a><a href="index.html#community">GENERAL CHAT</a></nav>
+</header>
+<main class="messenger-page">
+<div class="messenger-intro"><p class="eyebrow">POP · PRIVATE MESSAGES</p><h1>YOUR PEOPLE.<br><em>YOUR CONVERSATIONS.</em></h1><p>Sign in to see your POP friends and open a private conversation. Your POP tag is your public identity; your email stays private.</p></div>
+<div class="messenger-shell"><section class="pop-social-section" id="pop-social" aria-label="POP Messenger"></section></div>
+<a class="button secondary messenger-back" href="index.html">← BACK TO POP HOME</a>
+</main>
+<footer><strong>POPEY'S OPEN PLACE · POP</strong><span>© 2026 Popey's Open Place. All rights reserved.</span></footer>
+<script type="module" src="pop-social.js"></script>
+</body>
+</html>
