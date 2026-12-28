@@ -49,6 +49,7 @@ $('create-form').addEventListener('submit',async event=>{
 $('login-form').addEventListener('submit',async event=>{event.preventDefault();$('login-status').textContent='Signing in…';const {error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('login-status').textContent=error?error.message:'';});
 $('signout').addEventListener('click',async()=>{await supabase.auth.signOut();});
 document.querySelectorAll('.edition-tab').forEach(button=>button.addEventListener('click',()=>setEdition(button.dataset.edition)));
+setEdition(edition);
 $('continue-button').addEventListener('click',event=>{if(!selectedIds[edition]){event.preventDefault();return;}saveSelection(edition,selectedIds[edition]);$('continue-button').href='../launcher/?edition='+edition;});
 function renderSession(session){currentUser=session?.user||null;const signedIn=!!currentUser;$('login-panel').hidden=signedIn;$('character-app').hidden=!signedIn;$('signout').hidden=!signedIn;$('account-label').textContent=signedIn?(currentUser.email||'POP member'):'Not signed in';if(signedIn)loadCharacters();else{characters=[];selectedIds={2d:null,3d:null};loadSerial++;}}
 supabase.auth.onAuthStateChange((_event,session)=>renderSession(session));
