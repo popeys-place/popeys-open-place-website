@@ -30,16 +30,16 @@ begin
   if v_user_id is null then
     raise exception 'You must be signed in to create a character.';
   end if;
-  if p_game_type <> '2d' then
+  if p_game_type is distinct from '2d' then
     raise exception 'This customisation format is currently supported for POP2D only.';
   end if;
-  if char_length(v_name) < 3 or char_length(v_name) > 16 then
+  if v_name is null or char_length(v_name) < 3 or char_length(v_name) > 16 then
     raise exception 'Character names must be 3–16 characters.';
   end if;
-  if v_gender not in ('Male', 'Female') then
+  if v_gender is null or v_gender not in ('Male', 'Female') then
     raise exception 'Choose a valid character gender.';
   end if;
-  if v_hair not in ('Black', 'Brown', 'Blonde', 'Red', 'White') then
+  if v_hair is null or v_hair not in ('Black', 'Brown', 'Blonde', 'Red', 'White') then
     raise exception 'Choose a valid hair colour.';
   end if;
 
