@@ -73,13 +73,11 @@ $('create-form').addEventListener('submit',async event=>{
  event.preventDefault();if(!currentUser)return;const name=$('new-character-name').value.trim();
  if(name.length<3||name.length>16){$('create-status').textContent='Character names must be 3–16 characters.';return;}
  if(characters.length>=5){$('create-status').textContent='You have used all five slots for this edition.';return;}
- const occupied=new Set(characters.map(c=>Number(c.slot_number)));let slot=1;while(occupied.has(slot)&&slot<=5)slot++;
- if(slot>5){$('create-status').textContent='No free character slots remain.';return;}
  $('create-button').disabled=true;$('create-status').textContent='Creating your character…';
- const {data,error}=await popClient.from('toons').insert({user_id:currentUser.id,game_type:edition,slot_number:slot,toon_name:name,character_role:'no_one'}).select('id').single();
+ const {data,error}=await popClient.rpc('create_pop_toon',{p_game_type:edition,p_toon_name:name});
  $('create-button').disabled=false;
- if(error){$('create-status').textContent=error.code==='23505'?'That character slot was just taken. Refresh and try again.':'Could not create character: '+error.message;return;}
- $('new-character-name').value='';await loadCharacters();selectCharacter(data.id);$('create-status').textContent='Character created and selected.';
+ if(error){$('create-status').textContent='Could not create character: '+error.message;return;}
+ $('new-character-name').value='';await loadCharacters();selectCharacter(data);$('create-status').textContent='Character created and selected.';
 });
 $('login-form').addEventListener('submit',async event=>{event.preventDefault();$('login-status').textContent='Signing in…';const {error}=await popClient.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('login-status').textContent=error?error.message:'';});
 $('signout').addEventListener('click',async()=>{await popClient.auth.signOut();});
