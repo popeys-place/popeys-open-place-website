@@ -50,7 +50,7 @@ begin
   if v_user is null then raise exception 'Sign in to delete a character.'; end if;
   perform public.purge_expired_pop_toons();
   update public.toons
-     set deleted_at = now(), purge_at = now() + interval '7 days', slot_number = null
+     set deleted_at = now(), purge_at = now() + interval '7 days'
    where id = p_toon_id and user_id = v_user and deleted_at is null
   returning purge_at into v_purge;
   if v_purge is null then raise exception 'Character not found or already in the Trash Bin.'; end if;
@@ -119,3 +119,22 @@ grant execute on function public.restore_pop_toon(uuid) to authenticated;
 
 -- The existing list/create RPCs are updated by the application migration so deleted
 -- records do not appear in the active roster or occupy available slots.
+
+create or replace function public.list_pop_toons(p_game_type text)
+returns table(id uuid, game_type text, slot_number integer, toon_name text, character_role text, level integer, xp integer, current_xp integer, save_data jsonb, updated_at timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select t.id,t.game_type,t.slot_number,t.toon_name,t.character_role,
+         t.level,t.xp,t.current_xp,t.save_data,t.updated_at
+  from public.toons t
+  where auth.uid() is not null
+    and t.user_id=auth.uid()
+    and t.game_type=p_game_type
+    and t.deleted_at is null
+  order by t.slot_number;
+$function$;
+revoke all on function public.list_pop_toons(text) from public;
+grant execute on function public.list_pop_toons(text) to authenticated;
