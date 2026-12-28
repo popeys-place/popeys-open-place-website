@@ -1,9 +1,9 @@
 window.__popCharactersBooted=false;
 const createClient=window.supabase?.createClient;
 if(!createClient){const label=document.getElementById('account-label');const login=document.getElementById('login-panel');const status=document.getElementById('login-status');if(label)label.textContent='Account service unavailable';if(login)login.hidden=false;if(status)status.textContent='The POP account library could not be loaded. Check your connection and reload.';throw new Error('Supabase browser library did not load');}
-const SUPABASE_URL='https://xcariphntrpiwprxvjpq.supabase.co';
+const SUPABASE_URL='https://xcariphntrpiwprxvjpq.popClient.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Fp0z6sz8VNWYrFLpkHJwhQ_Lt6HRe8L';
-const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,lock:async(_name,_timeout,fn)=>await fn()}});
+const popClient=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,lock:async(_name,_timeout,fn)=>await fn()}});
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 let edition=params.get('edition')==='3d'?'3d':'2d';
@@ -52,7 +52,7 @@ async function launchSelectedCharacter(){
  $('continue-button').classList.add('disabled');
  $('selection-status').textContent='Preparing secure Dune launch…';
  timeoutId=window.setTimeout(()=>{if(!finished){cleanup();child.close();$('selection-status').textContent='The secure launch connection timed out. Please try again.';}},15000);
- const {data,error}=await supabase.auth.getSession();
+ const {data,error}=await popClient.auth.getSession();
  session=data?.session;
  if(error||!session?.refresh_token||session.user?.id!==currentUser?.id){
   cleanup();child.close();$('selection-status').textContent='Your POP session could not be confirmed. Please sign in again.';return;
@@ -62,7 +62,7 @@ async function launchSelectedCharacter(){
 
 async function loadCharacters(){
  if(!currentUser)return;const type=edition;const serial=++loadSerial;$('selection-status').textContent='Loading your '+type.toUpperCase()+' characters…';
- const {data,error}=await supabase.from('toons').select('id,game_type,slot_number,toon_name,character_role,level,xp,current_xp,save_data,updated_at').eq('user_id',currentUser.id).eq('game_type',type).order('slot_number',{ascending:true});
+ const {data,error}=await popClient.from('toons').select('id,game_type,slot_number,toon_name,character_role,level,xp,current_xp,save_data,updated_at').eq('user_id',currentUser.id).eq('game_type',type).order('slot_number',{ascending:true});
  if(serial!==loadSerial||edition!==type)return;
  if(error){characters=[];renderCharacters();$('selection-status').textContent='Could not load characters: '+error.message;return;}
  characters=data||[];selectedIds[type]=savedSelection(type);
@@ -76,20 +76,20 @@ $('create-form').addEventListener('submit',async event=>{
  const occupied=new Set(characters.map(c=>Number(c.slot_number)));let slot=1;while(occupied.has(slot)&&slot<=5)slot++;
  if(slot>5){$('create-status').textContent='No free character slots remain.';return;}
  $('create-button').disabled=true;$('create-status').textContent='Creating your character…';
- const {data,error}=await supabase.from('toons').insert({user_id:currentUser.id,game_type:edition,slot_number:slot,toon_name:name,character_role:'no_one'}).select('id').single();
+ const {data,error}=await popClient.from('toons').insert({user_id:currentUser.id,game_type:edition,slot_number:slot,toon_name:name,character_role:'no_one'}).select('id').single();
  $('create-button').disabled=false;
  if(error){$('create-status').textContent=error.code==='23505'?'That character slot was just taken. Refresh and try again.':'Could not create character: '+error.message;return;}
  $('new-character-name').value='';await loadCharacters();selectCharacter(data.id);$('create-status').textContent='Character created and selected.';
 });
-$('login-form').addEventListener('submit',async event=>{event.preventDefault();$('login-status').textContent='Signing in…';const {error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('login-status').textContent=error?error.message:'';});
-$('signout').addEventListener('click',async()=>{await supabase.auth.signOut();});
+$('login-form').addEventListener('submit',async event=>{event.preventDefault();$('login-status').textContent='Signing in…';const {error}=await popClient.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('login-status').textContent=error?error.message:'';});
+$('signout').addEventListener('click',async()=>{await popClient.auth.signOut();});
 document.querySelectorAll('.edition-tab').forEach(button=>button.addEventListener('click',()=>setEdition(button.dataset.edition)));
 setEdition(edition);
 $('continue-button').addEventListener('click',event=>{event.preventDefault();if(!selectedIds[edition])return;saveSelection(edition,selectedIds[edition]);if(edition==='2d')launchSelectedCharacter();else $('selection-status').textContent='POP3D direct launch will be connected when its game handoff is ready.';});
 function renderSession(session){$('startup-progress')?.classList.add('done');currentUser=session?.user||null;const signedIn=!!currentUser;$('login-panel').hidden=signedIn;$('character-app').hidden=!signedIn;$('signout').hidden=!signedIn;$('account-label').textContent=signedIn?(currentUser.email||'POP member'):'Not signed in';if(signedIn)loadCharacters();else{characters=[];selectedIds={'2d':null,'3d':null};loadSerial++;}}
 let sessionResolved=false;
 const sessionFallback=window.setTimeout(()=>{if(!sessionResolved){$('account-label').textContent='Account check timed out. Please reload.';$('login-panel').hidden=false;$('character-app').hidden=true;}},10000);
-supabase.auth.onAuthStateChange((_event,session)=>{sessionResolved=true;window.clearTimeout(sessionFallback);renderSession(session);});
-supabase.auth.getSession().then(({data,error})=>{sessionResolved=true;window.clearTimeout(sessionFallback);if(error)throw error;renderSession(data.session);}).catch(error=>{sessionResolved=true;window.clearTimeout(sessionFallback);$('account-label').textContent='Account check failed. Please sign in again.';$('login-panel').hidden=false;$('character-app').hidden=true;$('login-status').textContent=error?.message||'Could not check your POP account.';});
+popClient.auth.onAuthStateChange((_event,session)=>{sessionResolved=true;window.clearTimeout(sessionFallback);renderSession(session);});
+popClient.auth.getSession().then(({data,error})=>{sessionResolved=true;window.clearTimeout(sessionFallback);if(error)throw error;renderSession(data.session);}).catch(error=>{sessionResolved=true;window.clearTimeout(sessionFallback);$('account-label').textContent='Account check failed. Please sign in again.';$('login-panel').hidden=false;$('character-app').hidden=true;$('login-status').textContent=error?.message||'Could not check your POP account.';});
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 window.__popCharactersBooted=true;
