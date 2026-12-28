@@ -56,6 +56,7 @@ begin
       where t.user_id = v_user_id
         and t.game_type = '2d'
         and t.slot_number = candidate.slot_number
+        and t.deleted_at is null
    )
    order by candidate.slot_number
    limit 1;
