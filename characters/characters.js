@@ -10,7 +10,7 @@ catch (firstError) {
 }
 const SUPABASE_URL='https://xcariphntrpiwprxvjpq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Fp0z6sz8VNWYrFLpkHJwhQ_Lt6HRe8L';
-const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,lock:async(_name,_timeout,fn)=>await fn()}});
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 let edition=params.get('edition')==='3d'?'3d':'2d';
@@ -94,6 +94,8 @@ document.querySelectorAll('.edition-tab').forEach(button=>button.addEventListene
 setEdition(edition);
 $('continue-button').addEventListener('click',event=>{event.preventDefault();if(!selectedIds[edition])return;saveSelection(edition,selectedIds[edition]);if(edition==='2d')launchSelectedCharacter();else $('selection-status').textContent='POP3D direct launch will be connected when its game handoff is ready.';});
 function renderSession(session){currentUser=session?.user||null;const signedIn=!!currentUser;$('login-panel').hidden=signedIn;$('character-app').hidden=!signedIn;$('signout').hidden=!signedIn;$('account-label').textContent=signedIn?(currentUser.email||'POP member'):'Not signed in';if(signedIn)loadCharacters();else{characters=[];selectedIds={2d:null,3d:null};loadSerial++;}}
-supabase.auth.onAuthStateChange((_event,session)=>renderSession(session));
-supabase.auth.getSession().then(({data})=>renderSession(data.session));
+let sessionResolved=false;
+const sessionFallback=window.setTimeout(()=>{if(!sessionResolved){$('account-label').textContent='Account check timed out. Please reload.';$('login-panel').hidden=false;$('character-app').hidden=true;}},10000);
+supabase.auth.onAuthStateChange((_event,session)=>{sessionResolved=true;window.clearTimeout(sessionFallback);renderSession(session);});
+supabase.auth.getSession().then(({data,error})=>{sessionResolved=true;window.clearTimeout(sessionFallback);if(error)throw error;renderSession(data.session);}).catch(error=>{sessionResolved=true;window.clearTimeout(sessionFallback);$('account-label').textContent='Account check failed. Please sign in again.';$('login-panel').hidden=false;$('character-app').hidden=true;$('login-status').textContent=error?.message||'Could not check your POP account.';});
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
