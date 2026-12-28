@@ -42,11 +42,20 @@
       <div class="section-heading"><div><p class="eyebrow" id="edition-kicker">2D EDITION</p><h2 id="edition-title">Your POP2D characters</h2></div><span class="slot-count" id="slot-count">0 / 5 SLOTS</span></div>
       <p class="section-copy" id="edition-copy">Only POP2D characters appear here. POP3D characters and saves stay separate.</p>
       <div id="character-list" class="character-grid" aria-live="polite"></div>
+      <div class="roster-actions"><button id="delete-character-button" class="danger-button" type="button" disabled>MOVE SELECTED CHARACTER TO TRASH</button><button id="trash-toggle" class="secondary-button" type="button">OPEN TRASH BIN</button></div>
+      <section id="trash-panel" class="trash-panel" hidden><div class="section-heading"><div><p class="eyebrow">RECOVERY WINDOW</p><h3>Trash Bin</h3></div><span class="slot-count">7 DAYS</span></div><p class="section-copy">Deleted characters stay here for 7 days. You can restore one character per account per day. After the 7-day window, they cannot be recovered.</p><div id="trash-list" class="trash-list" aria-live="polite"></div><p id="trash-status" class="status-message" role="status"></p></section>
       <div class="create-panel" id="create-panel">
         <div><p class="eyebrow">NEW ADVENTURE</p><h3>Create a character</h3><p class="section-copy">Choose a name. Your character starts as a No One.</p></div>
-        <form id="create-form" class="create-form">
-          <label>Character name<input id="new-character-name" type="text" minlength="3" maxlength="16" placeholder="3–16 characters" autocomplete="off" required></label>
-          <button id="create-button" class="primary" type="submit">CREATE CHARACTER</button>
+        <button id="create-open-button" class="primary creator-open" type="button">CREATE NEW CHARACTER</button>
+        <form id="create-form" class="creator-form" hidden>
+          <div class="creator-preview-wrap"><div id="creator-avatar" class="creator-avatar" data-gender="Male" data-hair="Brown" role="img" aria-label="Male character with brown hair"><span class="preview-hair"></span><span class="preview-head"></span><span class="preview-body"></span></div><p id="preview-caption" class="preview-caption">Male · Brown hair · Nobody · Level 1</p></div>
+          <div class="creator-fields">
+            <label>Character name<input id="new-character-name" type="text" minlength="3" maxlength="16" placeholder="3–16 characters" autocomplete="off" required></label>
+            <label>Gender<select id="new-character-gender"><option>Male</option><option>Female</option></select></label>
+            <label>Hair colour<select id="new-character-hair"><option>Black</option><option selected>Brown</option><option>Blonde</option><option>Red</option><option>White</option></select></label>
+            <p class="creator-start">Starting identity: <strong>Nobody / No One</strong><br>Level 1 · No race · No class</p>
+            <div class="creator-actions"><button id="creator-cancel" class="secondary-button" type="button">CANCEL</button><button id="create-button" class="primary" type="submit">CREATE CHARACTER</button></div>
+          </div>
         </form>
         <p id="create-status" class="status-message" role="status"></p>
       </div>
@@ -87,7 +96,7 @@
     appLoading=true;
     if(label)label.textContent='Starting Character List…';
     var appScript=document.createElement('script');
-    appScript.src='./characters.js?v=3108f18';
+    appScript.src='./characters.js?v=character-trash-1';
     appScript.onload=function(){
       if(window.__popCharactersBooted){
         if(label)label.textContent='Checking POP account…';

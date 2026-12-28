@@ -23,7 +23,8 @@ function renderCharacters(){
   const mark=document.createElement('span');mark.className='selected-mark';mark.textContent=character.id===selectedIds[edition]?'SELECTED':'SELECT';
   card.append(avatar,info,mark);card.addEventListener('click',()=>selectCharacter(character.id));list.append(card);
  }
- $('create-panel').hidden=characters.length>=5;$('selection-status').textContent=selectedIds[edition]?'Selected: '+(characters.find(c=>c.id===selectedIds[edition])?.toon_name||'character')+'.':'Select a character to continue.';
+ $('create-panel').hidden=characters.length>=5;$('create-open-button').hidden=false;$('create-form').hidden=true;$('selection-status').textContent=selectedIds[edition]?'Selected: '+(characters.find(c=>c.id===selectedIds[edition])?.toon_name||'character')+'.':'Select a character to continue.';
+ $('delete-character-button').disabled=!selectedIds[edition];
  const continueButton=$('continue-button');continueButton.classList.toggle('disabled',!selectedIds[edition]);continueButton.setAttribute('aria-disabled',String(!selectedIds[edition]));
 }
 function selectCharacter(id){selectedIds[edition]=id;saveSelection(edition,id);renderCharacters();}
@@ -68,16 +69,79 @@ async function loadCharacters(){
  characters=data||[];selectedIds[type]=savedSelection(type);
  if(!characters.some(c=>c.id===selectedIds[type])){selectedIds[type]=characters[0]?.id||null;saveSelection(type,selectedIds[type]);}
  renderCharacters();
+ if(!$('trash-panel').hidden)await loadTrash();
 }
+async function loadTrash(){
+ const panel=$('trash-panel');if(panel.hidden||!currentUser)return;
+ $('trash-status').textContent='Loading deleted characters…';
+ const {data,error}=await popClient.rpc('list_pop_toon_trash',{p_game_type:edition});
+ const list=$('trash-list');list.replaceChildren();
+ if(error){$('trash-status').textContent='Could not load Trash Bin: '+error.message;return;}
+ if(!data?.length){$('trash-status').textContent='Your Trash Bin is empty.';return;}
+ $('trash-status').textContent='';
+ for(const toon of data){
+  const item=document.createElement('div');item.className='trash-item';
+  const details=document.createElement('div');details.className='trash-details';
+  const name=document.createElement('strong');name.textContent=toon.toon_name||'Unnamed character';
+  const expiry=document.createElement('small');const remaining=Math.max(0,Math.ceil((new Date(toon.purge_at).getTime()-Date.now())/86400000));expiry.textContent='Permanently lost in '+remaining+' day'+(remaining===1?'':'s');
+  details.append(name,expiry);
+  const restore=document.createElement('button');restore.type='button';restore.className='secondary-button';restore.textContent='RESTORE';restore.addEventListener('click',()=>restoreCharacter(toon.id,restore));
+  item.append(details,restore);list.append(item);
+ }
+}
+async function restoreCharacter(id,button){
+ button.disabled=true;$('trash-status').textContent='Restoring character…';
+ const {error}=await popClient.rpc('restore_pop_toon',{p_toon_id:id});
+ button.disabled=false;
+ if(error){$('trash-status').textContent=error.message;return;}
+ $('trash-status').textContent='Character restored.';
+ selectedIds[edition]=id;saveSelection(edition,id);
+ await loadCharacters();await loadTrash();
+}
+async function moveSelectedToTrash(){
+ const toon=characters.find(item=>item.id===selectedIds[edition]);
+ if(!toon)return;
+ if(!window.confirm('Move '+toon.toon_name+' to the Trash Bin? It will be permanently deleted after 7 days unless restored. You can restore only one character per account per day.'))return;
+ const button=$('delete-character-button');button.disabled=true;
+ $('selection-status').textContent='Moving character to Trash Bin…';
+ const {error}=await popClient.rpc('delete_pop_toon',{p_toon_id:toon.id});
+ if(error){$('selection-status').textContent='Could not delete character: '+error.message;button.disabled=false;return;}
+ saveSelection(edition,null);selectedIds[edition]=null;
+ $('selection-status').textContent=toon.toon_name+' moved to the Trash Bin. You have 7 days to restore it.';
+ await loadCharacters();$('trash-panel').hidden=false;$('trash-toggle').textContent='CLOSE TRASH BIN';await loadTrash();
+}
+$('delete-character-button').addEventListener('click',moveSelectedToTrash);
+$('trash-toggle').addEventListener('click',async()=>{
+ $('trash-panel').hidden=!$('trash-panel').hidden;
+ $('trash-toggle').textContent=$('trash-panel').hidden?'OPEN TRASH BIN':'CLOSE TRASH BIN';
+ if(!$('trash-panel').hidden)await loadTrash();
+});
+function openCreator(){
+ if(edition!=='2d'){$('create-status').textContent='POP3D appearance choices will be added after its character system is inspected.';return;}
+ $('create-form').hidden=false;$('create-open-button').hidden=true;$('new-character-name').focus();updatePreview();
+}
+function closeCreator(){ $('create-form').hidden=true;$('create-open-button').hidden=false;$('create-status').textContent=''; }
+function updatePreview(){
+ const gender=$('new-character-gender').value,hair=$('new-character-hair').value;
+ const preview=$('creator-avatar');preview.dataset.gender=gender;preview.dataset.hair=hair;
+ preview.setAttribute('aria-label',gender+' character with '+hair.toLowerCase()+' hair');
+ $('preview-caption').textContent=gender+' · '+hair+' hair · Nobody · Level 1';
+}
+$('create-open-button').addEventListener('click',openCreator);
+$('creator-cancel').addEventListener('click',closeCreator);
+$('new-character-gender').addEventListener('change',updatePreview);
+$('new-character-hair').addEventListener('change',updatePreview);
 $('create-form').addEventListener('submit',async event=>{
  event.preventDefault();if(!currentUser)return;const name=$('new-character-name').value.trim();
+ const gender=$('new-character-gender').value,hair=$('new-character-hair').value;
  if(name.length<3||name.length>16){$('create-status').textContent='Character names must be 3–16 characters.';return;}
  if(characters.length>=5){$('create-status').textContent='You have used all five slots for this edition.';return;}
+ if(edition!=='2d'){$('create-status').textContent='POP3D customisation is not enabled until its appearance format is verified.';return;}
  $('create-button').disabled=true;$('create-status').textContent='Creating your character…';
- const {data,error}=await popClient.rpc('create_pop_toon',{p_game_type:edition,p_toon_name:name});
+ const {data,error}=await popClient.rpc('create_pop_toon',{p_game_type:edition,p_toon_name:name,p_gender:gender,p_hair_colour:hair});
  $('create-button').disabled=false;
  if(error){$('create-status').textContent=error.code==='23505'?'That character name is already taken. Choose another name.':'Could not create character: '+error.message;return;}
- $('new-character-name').value='';await loadCharacters();selectCharacter(data);$('create-status').textContent='Character created and selected.';
+ $('new-character-name').value='';closeCreator();await loadCharacters();selectCharacter(data);$('create-status').textContent='Character created and selected.';
 });
 $('login-form').addEventListener('submit',async event=>{event.preventDefault();$('login-status').textContent='Signing in…';const {error}=await popClient.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('login-status').textContent=error?error.message:'';});
 $('signout').addEventListener('click',async()=>{await popClient.auth.signOut();});
