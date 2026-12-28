@@ -25,6 +25,33 @@ function renderCharacters(){
  const continueButton=$('continue-button');continueButton.classList.toggle('disabled',!selectedIds[edition]);continueButton.setAttribute('aria-disabled',String(!selectedIds[edition]));
 }
 function selectCharacter(id){selectedIds[edition]=id;saveSelection(edition,id);renderCharacters();}
+async function launchSelectedCharacter(){
+ const toonId=selectedIds[edition];
+ if(edition!=='2d'||!toonId){$('selection-status').textContent='Select a POP2D character before launching Dune.';return;}
+ const character=characters.find(item=>item.id===toonId);
+ if(!character||character.game_type!=='2d'){ $('selection-status').textContent='That character is not a verified POP2D character. Refresh and select again.';return; }
+ const child=window.open('https://popeys-dune-sneak-peek.pages.dev/handoff.html','pop2d-launch');
+ if(!child){$('selection-status').textContent='Your browser blocked the launch window. Allow pop-ups for this site and try again.';return;}
+ $('continue-button').classList.add('disabled');
+ $('selection-status').textContent='Preparing secure Dune launch…';
+ const {data,error}=await supabase.auth.getSession();
+ const session=data?.session;
+ if(error||!session?.refresh_token||session.user?.id!==currentUser?.id){
+  child.close();$('selection-status').textContent='Your POP session could not be confirmed. Please sign in again.';return;
+ }
+ let finished=false;
+ const cleanup=()=>window.removeEventListener('message',onReady);
+ const onReady=event=>{
+  if(finished||event.origin!=='https://popeys-dune-sneak-peek.pages.dev'||event.source!==child)return;
+  if(event.data?.type!=='POP_LAUNCH_READY'||event.data?.edition!=='2d')return;
+  finished=true;cleanup();
+  child.postMessage({type:'POP_LAUNCH_HANDOFF',edition:'2d',selected_toon_id:toonId,refresh_token:session.refresh_token},'https://popeys-dune-sneak-peek.pages.dev');
+  $('selection-status').textContent='Dune is opening with '+character.toon_name+'.';
+ };
+ window.addEventListener('message',onReady);
+ window.setTimeout(()=>{if(!finished){cleanup();child.close();$('selection-status').textContent='The secure launch connection timed out. Please try again.';}},12000);
+}
+
 async function loadCharacters(){
  if(!currentUser)return;const type=edition;const serial=++loadSerial;$('selection-status').textContent='Loading your '+type.toUpperCase()+' characters…';
  const {data,error}=await supabase.from('toons').select('id,game_type,slot_number,toon_name,character_role,level,xp,current_xp,save_data,updated_at').eq('user_id',currentUser.id).eq('game_type',type).order('slot_number',{ascending:true});
@@ -50,7 +77,7 @@ $('login-form').addEventListener('submit',async event=>{event.preventDefault();$
 $('signout').addEventListener('click',async()=>{await supabase.auth.signOut();});
 document.querySelectorAll('.edition-tab').forEach(button=>button.addEventListener('click',()=>setEdition(button.dataset.edition)));
 setEdition(edition);
-$('continue-button').addEventListener('click',event=>{if(!selectedIds[edition]){event.preventDefault();return;}saveSelection(edition,selectedIds[edition]);$('continue-button').href='../launcher/?edition='+edition;});
+$('continue-button').addEventListener('click',event=>{event.preventDefault();if(!selectedIds[edition])return;saveSelection(edition,selectedIds[edition]);if(edition==='2d')launchSelectedCharacter();else $('selection-status').textContent='POP3D direct launch will be connected when its game handoff is ready.';});
 function renderSession(session){currentUser=session?.user||null;const signedIn=!!currentUser;$('login-panel').hidden=signedIn;$('character-app').hidden=!signedIn;$('signout').hidden=!signedIn;$('account-label').textContent=signedIn?(currentUser.email||'POP member'):'Not signed in';if(signedIn)loadCharacters();else{characters=[];selectedIds={2d:null,3d:null};loadSerial++;}}
 supabase.auth.onAuthStateChange((_event,session)=>renderSession(session));
 supabase.auth.getSession().then(({data})=>renderSession(data.session));
