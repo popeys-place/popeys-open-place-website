@@ -14,7 +14,7 @@ function showProduct(key){current=key;const p=products[key];document.querySelect
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showProduct(b.dataset.game)));
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();$('login-status').textContent='Signing in…';const {error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('login-status').textContent=error?error.message:'';if(!error)await refreshSession();});
 $('signout').addEventListener('click',async()=>{await supabase.auth.signOut();await refreshSession();});
-async function refreshSession(){const {data:{session}}=await supabase.auth.getSession();const signedIn=!!session;$('login-panel').hidden=signedIn;$('library').hidden=!signedIn;$('signout').hidden=!signedIn;$('account-label').textContent=signedIn?(session.user.email||'POP member'):'Not signed in';if(signedIn)showProduct(current);}
-supabase.auth.onAuthStateChange(()=>refreshSession());
-showProduct(current);refreshSession();
+function renderSession(session){const signedIn=!!session;$('login-panel').hidden=signedIn;$('library').hidden=!signedIn;$('signout').hidden=!signedIn;$('account-label').textContent=signedIn?(session.user.email||'POP member'):'Not signed in';if(signedIn)showProduct(current);}
+supabase.auth.onAuthStateChange((_event,session)=>renderSession(session));
+showProduct(current);supabase.auth.getSession().then(({data})=>renderSession(data.session));
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
