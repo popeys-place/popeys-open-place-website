@@ -29,3 +29,8 @@ The actual PLAY handoff is intentionally not enabled yet. The game must authenti
 ## Separate 2D and 3D characters
 
 The `public.toons.game_type` column is restricted to `2d` or `3d` (default `2d` for existing POP2D character creation). The launcher filters by the selected edition, so POP2D only lists `game_type = '2d'` toons and POP3D only lists `game_type = '3d'` toons. Each edition retains its own selected toon and save. Future POP3D toon creation must explicitly write `game_type = '3d'`.
+
+
+## Standalone POP Character List
+
+The orange-themed character manager is a separate installable app at `/characters/`. It shares the same Supabase auth session with the launcher because both apps are served from the same POP website origin. The launcher links to it with the current edition selected; the character manager writes the selected toon ID to per-edition browser storage, and the launcher reads that selection when the player returns. Direct visits require the normal POP login when no shared session is present. See `characters/README.md` for details.
