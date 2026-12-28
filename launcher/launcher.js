@@ -26,9 +26,9 @@ async function loadToons(){
  toons=data||[];if(!toons.some(t=>t.id===selectedToonId))selectedToonId=toons[0]?.id||null;renderToons();$('toon-status').textContent=toons.length?'Your character saves are securely stored with your POP account.':'';
 }
 
-$('login-form').addEventListener('submit',async e=>{e.preventDefault();$('login-status').textContent='Signing in…';const {error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('login-status').textContent=error?error.message:'';if(!error)await refreshSession();});
-$('signout').addEventListener('click',async()=>{await supabase.auth.signOut();await refreshSession();});
-function renderSession(session){const signedIn=!!session;signedInUser=session?.user||null;$('login-panel').hidden=signedIn;$('library').hidden=!signedIn;$('signout').hidden=!signedIn;$('account-label').textContent=signedIn?(session.user.email||'POP member'):'Not signed in';if(signedIn){showProduct(current);loadToons();}else{toons=[];selectedToonId=null;}}
+$('login-form').addEventListener('submit',async e=>{e.preventDefault();$('login-status').textContent='Signing in…';const {error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('login-status').textContent=error?error.message:'';});
+$('signout').addEventListener('click',async()=>{await supabase.auth.signOut();});
+function renderSession(session){const signedIn=!!session;signedInUser=session?.user||null;$('login-panel').hidden=signedIn;$('library').hidden=!signedIn;$('signout').hidden=!signedIn;$('account-label').textContent=signedIn?(session.user.email||'POP member'):'Not signed in';if(signedIn){showProduct(current);queueMicrotask(()=>loadToons());}else{toons=[];selectedToonId=null;renderToons();}}
 supabase.auth.onAuthStateChange((_event,session)=>renderSession(session));
 showProduct(current);supabase.auth.getSession().then(({data})=>renderSession(data.session));
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
