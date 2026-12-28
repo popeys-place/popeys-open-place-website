@@ -7,7 +7,7 @@ const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persist
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 let edition=params.get('edition')==='3d'?'3d':'2d';
-let currentUser=null,characters=[],selectedIds={2d:null,3d:null},loadSerial=0;
+let currentUser=null,characters=[],selectedIds={'2d':null,'3d':null},loadSerial=0;
 const storageKey=type=>'pop:selected-toon:'+type;
 function savedSelection(type){try{return localStorage.getItem(storageKey(type));}catch{return null;}}
 function saveSelection(type,id){try{if(id)localStorage.setItem(storageKey(type),id);else localStorage.removeItem(storageKey(type));}catch{}}
