@@ -62,7 +62,7 @@ async function launchSelectedCharacter(){
 
 async function loadCharacters(){
  if(!currentUser)return;const type=edition;const serial=++loadSerial;$('selection-status').textContent='Loading your '+type.toUpperCase()+' characters…';
- const {data,error}=await popClient.from('toons').select('id,game_type,slot_number,toon_name,character_role,level,xp,current_xp,save_data,updated_at').eq('user_id',currentUser.id).eq('game_type',type).order('slot_number',{ascending:true});
+ const {data,error}=await popClient.rpc('list_pop_toons',{p_game_type:type});
  if(serial!==loadSerial||edition!==type)return;
  if(error){characters=[];renderCharacters();$('selection-status').textContent='Could not load characters: '+error.message;return;}
  characters=data||[];selectedIds[type]=savedSelection(type);
@@ -76,7 +76,7 @@ $('create-form').addEventListener('submit',async event=>{
  $('create-button').disabled=true;$('create-status').textContent='Creating your character…';
  const {data,error}=await popClient.rpc('create_pop_toon',{p_game_type:edition,p_toon_name:name});
  $('create-button').disabled=false;
- if(error){$('create-status').textContent='Could not create character: '+error.message;return;}
+ if(error){$('create-status').textContent=error.code==='23505'?'That character name is already taken. Choose another name.':'Could not create character: '+error.message;return;}
  $('new-character-name').value='';await loadCharacters();selectCharacter(data);$('create-status').textContent='Character created and selected.';
 });
 $('login-form').addEventListener('submit',async event=>{event.preventDefault();$('login-status').textContent='Signing in…';const {error}=await popClient.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('login-status').textContent=error?error.message:'';});
