@@ -72,7 +72,45 @@
   },12000);
 })();
 </script>
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="./characters.js"></script>
+<script>
+(function(){
+  var finished=false, timer;
+  function showFailure(message){
+    if(finished)return; finished=true; clearTimeout(timer);
+    var label=document.getElementById('account-label');
+    var login=document.getElementById('login-panel');
+    var app=document.getElementById('character-app');
+    var status=document.getElementById('login-status');
+    if(label)label.textContent='Account library failed to load';
+    if(login)login.hidden=false;
+    if(app)app.hidden=true;
+    if(status)status.textContent=message;
+  }
+  function startApp(){
+    if(finished)return; finished=true; clearTimeout(timer);
+    var appScript=document.createElement('script');
+    appScript.src='./characters.js';
+    appScript.onload=function(){};
+    appScript.onerror=function(){showFailure('The Character List application file could not be downloaded. Please reload and try again.');};
+    document.body.appendChild(appScript);
+  }
+  function loadLibrary(url, fallback){
+    var script=document.createElement('script');
+    script.src=url;
+    script.onload=function(){
+      if(window.supabase && typeof window.supabase.createClient==='function')startApp();
+      else if(fallback)loadLibrary(fallback,null);
+      else showFailure('The account library loaded but did not expose its browser client.');
+    };
+    script.onerror=function(){
+      if(fallback)loadLibrary(fallback,null);
+      else showFailure('Could not download the POP account library. Check your connection and reload.');
+    };
+    document.head.appendChild(script);
+  }
+  timer=window.setTimeout(function(){showFailure('The POP account library took too long to load. Check your connection and reload.');},12000);
+  loadLibrary('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js');
+})();
+</script>
 </body>
 </html>
