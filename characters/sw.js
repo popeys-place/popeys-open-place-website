@@ -1,4 +1,4 @@
-const CACHE='pop-characters-v2';
+const CACHE='pop-characters-v3';
 const FILES=['./','./index.html','./characters.css','./characters.js','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('pop-characters-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
