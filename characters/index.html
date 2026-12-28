@@ -56,6 +56,22 @@
   </section>
 </main>
 <footer><span>POPEY'S OPEN PLACE · POP</span><span>POP CHARACTERS v0.1.0 · BUILD 0001</span></footer>
+<script>
+(function(){
+  window.setTimeout(function(){
+    var label=document.getElementById('account-label');
+    var login=document.getElementById('login-panel');
+    var app=document.getElementById('character-app');
+    if(label && label.textContent.trim()==='Checking account…'){
+      label.textContent='Character List startup did not finish';
+      if(login) login.hidden=false;
+      if(app) app.hidden=true;
+      var status=document.getElementById('login-status');
+      if(status) status.textContent='The account module did not finish loading. This is usually a browser script-loading issue, not an account or password problem.';
+    }
+  },12000);
+})();
+</script>
 <script type="module" src="./characters.js"></script>
 </body>
 </html>
