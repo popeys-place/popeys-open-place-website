@@ -1,10 +1,9 @@
-let supabaseModule;try{supabaseModule=await import('https://esm.sh/@supabase/supabase-js@2').catch(()=>import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'));}catch(error){const label=document.getElementById('account-label'),status=document.getElementById('login-status'),login=document.getElementById('login-panel');if(label)label.textContent='Account service unavailable';if(login)login.hidden=false;if(status)status.textContent='Could not load the POP account service: '+(error?.message||'script download failed')+'. Check your connection and reload.';const track=document.getElementById('startup-track');if(track)track.classList.add('failed');throw error;}
-const createClient=supabaseModule.createClient;
-if(typeof createClient!=='function')throw new Error('POP account service did not provide createClient');
+const createClient=window.supabase?.createClient;
+if(typeof createClient!=='function')throw new Error('POP account browser library did not load');
 const SUPABASE_URL='https://xcariphntrpiwprxvjpq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Fp0z6sz8VNWYrFLpkHJwhQ_Lt6HRe8L';
 const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,lock:async(_name,_timeout,fn)=>await fn()}});
-window.__popLauncherReady=true;if(window.__popLauncherWatchdog)clearTimeout(window.__popLauncherWatchdog);
+window.__popLauncherBooted=true;
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const products={
