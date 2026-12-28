@@ -73,6 +73,15 @@
     if(app)app.hidden=true;
     if(status)status.textContent=message;
   }
+  window.addEventListener('error',function(event){
+    if(!appLoading)return;
+    showFailure('Character List startup error: '+(event.message||'unknown JavaScript error')+(event.lineno?' (line '+event.lineno+')':''));
+  });
+  window.addEventListener('unhandledrejection',function(event){
+    if(!appLoading)return;
+    var reason=event.reason;
+    showFailure('Character List startup promise failed: '+(reason&&reason.message?reason.message:String(reason||'unknown error')));
+  });
   function startApp(){
     if(finished||appLoading)return;
     appLoading=true;
