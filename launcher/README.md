@@ -19,3 +19,8 @@ The directory can be served as a static app at `/launcher/` from the POP website
 
 ## Version
 POP Launcher v0.1.0 · Build 0001 (initial prototype).
+
+## Character selection
+When a signed-in player selects POP2D or POP3D, the launcher reads that account's own rows from `public.toons` (protected by Supabase RLS), shows their toon names, levels and XP, and lets them select a character. The complete per-toon state already lives in the `toons` row, including `save_data`; this launcher change does not add or alter database tables.
+
+The actual PLAY handoff is intentionally not enabled yet. The game must authenticate with the same POP account, verify the selected toon belongs to that account, and load the authoritative toon row/save data from Supabase. The launcher must pass only a selected toon identifier plus a short-lived authenticated session context to a supported game bridge; the game must not trust client-supplied XP, level, inventory or other stats. The current Dune preview does not yet have this shared account/game handoff.
