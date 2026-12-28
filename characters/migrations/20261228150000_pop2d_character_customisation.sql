@@ -7,6 +7,11 @@ alter table public.toons
   add constraint toons_character_role_check
   check (character_role = any (array['Beginner'::text, 'no_one'::text, 'tank'::text, 'healer'::text, 'dps'::text]));
 
+-- Disable the legacy two-argument endpoint so clients cannot bypass the
+-- customisation flow and create a default Beginner toon. Keep owner access.
+revoke all on function public.create_pop_toon(text, text) from public, anon, authenticated;
+grant execute on function public.create_pop_toon(text, text) to postgres;
+
 create or replace function public.create_pop_toon(
   p_game_type text,
   p_toon_name text,
