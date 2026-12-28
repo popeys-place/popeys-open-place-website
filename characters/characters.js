@@ -1,7 +1,7 @@
 window.__popCharactersBooted=false;
 const createClient=window.supabase?.createClient;
 if(!createClient){const label=document.getElementById('account-label');const login=document.getElementById('login-panel');const status=document.getElementById('login-status');if(label)label.textContent='Account service unavailable';if(login)login.hidden=false;if(status)status.textContent='The POP account library could not be loaded. Check your connection and reload.';throw new Error('Supabase browser library did not load');}
-const SUPABASE_URL='https://xcariphntrpiwprxvjpq.popClient.co';
+const SUPABASE_URL='https://xcariphntrpiwprxvjpq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Fp0z6sz8VNWYrFLpkHJwhQ_Lt6HRe8L';
 const popClient=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,lock:async(_name,_timeout,fn)=>await fn()}});
 const $=id=>document.getElementById(id);
