@@ -63,11 +63,11 @@ grant execute on function public.delete_pop_toon(uuid) to authenticated;
 create or replace function public.list_pop_toon_trash(p_game_type text)
 returns table(id uuid, game_type text, toon_name text, character_role text, level integer, xp integer, current_xp integer, save_data jsonb, deleted_at timestamptz, purge_at timestamptz)
 language plpgsql
-stable
 security definer
 set search_path = ''
-as $$
+as $
 begin
+  perform public.purge_expired_pop_toons();
   if auth.uid() is null then raise exception 'Sign in to view the Trash Bin.'; end if;
   if p_game_type not in ('2d','3d') then raise exception 'Invalid game edition.'; end if;
   return query
@@ -122,11 +122,13 @@ grant execute on function public.restore_pop_toon(uuid) to authenticated;
 
 create or replace function public.list_pop_toons(p_game_type text)
 returns table(id uuid, game_type text, slot_number integer, toon_name text, character_role text, level integer, xp integer, current_xp integer, save_data jsonb, updated_at timestamptz)
-language sql
-stable
+language plpgsql
 security definer
 set search_path = ''
 as $function$
+begin
+  perform public.purge_expired_pop_toons();
+  return query
   select t.id,t.game_type,t.slot_number,t.toon_name,t.character_role,
          t.level,t.xp,t.current_xp,t.save_data,t.updated_at
   from public.toons t
@@ -135,6 +137,7 @@ as $function$
     and t.game_type=p_game_type
     and t.deleted_at is null
   order by t.slot_number;
+end;
 $function$;
 revoke all on function public.list_pop_toons(text) from public;
 grant execute on function public.list_pop_toons(text) to authenticated;
