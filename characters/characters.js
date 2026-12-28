@@ -86,7 +86,7 @@ $('signout').addEventListener('click',async()=>{await supabase.auth.signOut();})
 document.querySelectorAll('.edition-tab').forEach(button=>button.addEventListener('click',()=>setEdition(button.dataset.edition)));
 setEdition(edition);
 $('continue-button').addEventListener('click',event=>{event.preventDefault();if(!selectedIds[edition])return;saveSelection(edition,selectedIds[edition]);if(edition==='2d')launchSelectedCharacter();else $('selection-status').textContent='POP3D direct launch will be connected when its game handoff is ready.';});
-function renderSession(session){$('startup-progress')?.classList.add('done');currentUser=session?.user||null;const signedIn=!!currentUser;$('login-panel').hidden=signedIn;$('character-app').hidden=!signedIn;$('signout').hidden=!signedIn;$('account-label').textContent=signedIn?(currentUser.email||'POP member'):'Not signed in';if(signedIn)loadCharacters();else{characters=[];selectedIds={2d:null,3d:null};loadSerial++;}}
+function renderSession(session){$('startup-progress')?.classList.add('done');currentUser=session?.user||null;const signedIn=!!currentUser;$('login-panel').hidden=signedIn;$('character-app').hidden=!signedIn;$('signout').hidden=!signedIn;$('account-label').textContent=signedIn?(currentUser.email||'POP member'):'Not signed in';if(signedIn)loadCharacters();else{characters=[];selectedIds={'2d':null,'3d':null};loadSerial++;}}
 let sessionResolved=false;
 const sessionFallback=window.setTimeout(()=>{if(!sessionResolved){$('account-label').textContent='Account check timed out. Please reload.';$('login-panel').hidden=false;$('character-app').hidden=true;}},10000);
 supabase.auth.onAuthStateChange((_event,session)=>{sessionResolved=true;window.clearTimeout(sessionFallback);renderSession(session);});
