@@ -44,9 +44,16 @@
       <div id="character-list" class="character-grid" aria-live="polite"></div>
       <div class="create-panel" id="create-panel">
         <div><p class="eyebrow">NEW ADVENTURE</p><h3>Create a character</h3><p class="section-copy">Choose a name. Your character starts as a No One.</p></div>
-        <form id="create-form" class="create-form">
-          <label>Character name<input id="new-character-name" type="text" minlength="3" maxlength="16" placeholder="3–16 characters" autocomplete="off" required></label>
-          <button id="create-button" class="primary" type="submit">CREATE CHARACTER</button>
+        <button id="create-open-button" class="primary creator-open" type="button">CREATE NEW CHARACTER</button>
+        <form id="create-form" class="creator-form" hidden>
+          <div class="creator-preview-wrap"><div id="creator-avatar" class="creator-avatar" data-gender="Male" data-hair="Brown" role="img" aria-label="Male character with brown hair"><span class="preview-hair"></span><span class="preview-head"></span><span class="preview-body"></span></div><p id="preview-caption" class="preview-caption">Male · Brown hair · Nobody · Level 1</p></div>
+          <div class="creator-fields">
+            <label>Character name<input id="new-character-name" type="text" minlength="3" maxlength="16" placeholder="3–16 characters" autocomplete="off" required></label>
+            <label>Gender<select id="new-character-gender"><option>Male</option><option>Female</option></select></label>
+            <label>Hair colour<select id="new-character-hair"><option>Black</option><option selected>Brown</option><option>Blonde</option><option>Red</option><option>White</option></select></label>
+            <p class="creator-start">Starting identity: <strong>Nobody / No One</strong><br>Level 1 · No race · No class</p>
+            <div class="creator-actions"><button id="creator-cancel" class="secondary-button" type="button">CANCEL</button><button id="create-button" class="primary" type="submit">CREATE CHARACTER</button></div>
+          </div>
         </form>
         <p id="create-status" class="status-message" role="status"></p>
       </div>
@@ -87,7 +94,7 @@
     appLoading=true;
     if(label)label.textContent='Starting Character List…';
     var appScript=document.createElement('script');
-    appScript.src='./characters.js?v=3108f18';
+    appScript.src='./characters.js?v=character-customiser-1';
     appScript.onload=function(){
       if(window.__popCharactersBooted){
         if(label)label.textContent='Checking POP account…';
