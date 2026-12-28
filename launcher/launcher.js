@@ -1,7 +1,8 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const supabaseModule=await import('https://esm.sh/@supabase/supabase-js@2').catch(()=>import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'));
+const createClient=supabaseModule.createClient;
 const SUPABASE_URL='https://xcariphntrpiwprxvjpq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Fp0z6sz8VNWYrFLpkHJwhQ_Lt6HRe8L';
-const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,lock:async(_name,_timeout,fn)=>await fn()}});
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const products={
@@ -13,9 +14,9 @@ const products={
 let current=params.get('edition')==='3d'?'pop3d':'pop2d',signedInUser=null;
 function showProduct(key){current=key;const p=products[key];document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.game===key));$('game-title').textContent=p.title;$('game-kicker').textContent=p.kicker;$('game-description').textContent=p.description;$('game-status').textContent=p.status;$('play-button').disabled=true;$('play-button').textContent='PLAY GAME';$('build-note').textContent=key==='pop2d-demo'?'Character selection happens in POP Character List. Your POP account session is shared, so you should not need to sign in again.':'PLAY remains disabled until a verified production build and secure game handoff are connected.';$('news-list').replaceChildren(...p.news.map(([title,body,type])=>{const el=document.createElement('article');el.className='news-item';const strong=document.createElement('strong');strong.textContent=title;const desc=document.createElement('p');desc.textContent=body;const small=document.createElement('small');small.textContent=type;el.append(strong,desc,small);return el;}));}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showProduct(b.dataset.game)));
-$('login-form').addEventListener('submit',async e=>{e.preventDefault();$('login-status').textContent='Signing in…';const {error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('login-status').textContent=error?error.message:'';});
+$('login-form').addEventListener('submit',async e=>{e.preventDefault();$('login-status').textContent='Signing in…';const button=$('login-form').querySelector('button[type=submit]');button.disabled=true;try{const {error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('login-status').textContent=error?error.message:'';}catch(error){$('login-status').textContent=error?.message||'Sign-in failed. Please try again.';}finally{button.disabled=false;}});
 $('signout').addEventListener('click',async()=>{await supabase.auth.signOut();});
 function renderSession(session){const signedIn=!!session;signedInUser=session?.user||null;$('login-panel').hidden=signedIn;$('library').hidden=!signedIn;$('signout').hidden=!signedIn;$('account-label').textContent=signedIn?(session.user.email||'POP member'):'Not signed in';if(signedIn)showProduct(current);}
 supabase.auth.onAuthStateChange((_event,session)=>renderSession(session));
-showProduct(current);supabase.auth.getSession().then(({data})=>renderSession(data.session));
+showProduct(current);supabase.auth.getSession().then(({data,error})=>{if(error)throw error;renderSession(data.session);}).catch(error=>{$('account-label').textContent='Account check failed';$('login-status').textContent=error?.message||'Could not check your POP account. Please reload.';});
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
