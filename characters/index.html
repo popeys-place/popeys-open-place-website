@@ -58,41 +58,53 @@
 <footer><span>POPEY'S OPEN PLACE · POP</span><span>POP CHARACTERS v0.1.0 · BUILD 0001</span></footer>
 <script>
 (function(){
-  var finished=false, timer;
+  var finished=false, appLoading=false, timer;
+  var label=document.getElementById('account-label');
+  var login=document.getElementById('login-panel');
+  var app=document.getElementById('character-app');
+  var status=document.getElementById('login-status');
+  if(label)label.textContent='Starting account service…';
   function showFailure(message){
-    if(finished)return; finished=true; clearTimeout(timer);
-    var label=document.getElementById('account-label');
-    var login=document.getElementById('login-panel');
-    var app=document.getElementById('character-app');
-    var status=document.getElementById('login-status');
-    if(label)label.textContent='Account library failed to load';
+    if(finished)return;
+    finished=true;
+    if(timer)window.clearTimeout(timer);
+    if(label)label.textContent='Account service could not start';
     if(login)login.hidden=false;
     if(app)app.hidden=true;
     if(status)status.textContent=message;
   }
   function startApp(){
-    if(finished)return; finished=true; clearTimeout(timer);
+    if(finished||appLoading)return;
+    appLoading=true;
+    if(label)label.textContent='Starting Character List…';
     var appScript=document.createElement('script');
     appScript.src='./characters.js';
-    appScript.onload=function(){};
-    appScript.onerror=function(){showFailure('The Character List application file could not be downloaded. Please reload and try again.');};
+    appScript.onload=function(){
+      finished=true;
+      if(timer)window.clearTimeout(timer);
+    };
+    appScript.onerror=function(){showFailure('The Character List JavaScript file could not be downloaded.');};
     document.body.appendChild(appScript);
   }
-  function loadLibrary(url, fallback){
+  function loadLibrary(url,fallback){
+    if(finished)return;
+    if(label)label.textContent='Loading account library…';
     var script=document.createElement('script');
     script.src=url;
     script.onload=function(){
-      if(window.supabase && typeof window.supabase.createClient==='function')startApp();
+      if(window.supabase&&typeof window.supabase.createClient==='function')startApp();
       else if(fallback)loadLibrary(fallback,null);
-      else showFailure('The account library loaded but did not expose its browser client.');
+      else showFailure('The account library downloaded, but its browser client was not available.');
     };
     script.onerror=function(){
       if(fallback)loadLibrary(fallback,null);
-      else showFailure('Could not download the POP account library. Check your connection and reload.');
+      else showFailure('Both account-library download sources failed. Check your connection and reload.');
     };
     document.head.appendChild(script);
   }
-  timer=window.setTimeout(function(){showFailure('The POP account library took too long to load. Check your connection and reload.');},20000);
+  timer=window.setTimeout(function(){
+    showFailure(appLoading?'The Character List JavaScript file is taking too long to start.':'The account library did not finish downloading from either source.');
+  },20000);
   loadLibrary('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js');
 })();
 </script>
