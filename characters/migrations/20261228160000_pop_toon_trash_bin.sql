@@ -3,15 +3,12 @@ alter table public.toons
   add column if not exists deleted_at timestamptz,
   add column if not exists purge_at timestamptz;
 
--- Deleted rows no longer occupy a character slot or reserve their character name.
+-- Deleted rows free their character slot, but retain their unique name during
+-- the recovery window so a restored character cannot collide with a reused name.
 alter table public.toons drop constraint if exists toons_user_game_slot_key;
 create unique index toons_user_game_slot_active_key
   on public.toons(user_id, game_type, slot_number)
   where deleted_at is null;
-drop index if exists public.toons_toon_name_unique_ci;
-create unique index toons_toon_name_unique_ci
-  on public.toons(lower(trim(toon_name)))
-  where toon_name is not null and deleted_at is null;
 
 create table if not exists public.pop_toon_restore_log (
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -67,9 +64,9 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform public.purge_expired_pop_toons();
   if auth.uid() is null then raise exception 'Sign in to view the Trash Bin.'; end if;
   if p_game_type not in ('2d','3d') then raise exception 'Invalid game edition.'; end if;
+  perform public.purge_expired_pop_toons();
   return query
     select t.id,t.game_type,t.toon_name,t.character_role,t.level,t.xp,t.current_xp,t.save_data,t.deleted_at,t.purge_at
     from public.toons t
@@ -117,9 +114,7 @@ $$;
 revoke all on function public.restore_pop_toon(uuid) from public;
 grant execute on function public.restore_pop_toon(uuid) to authenticated;
 
--- The existing list/create RPCs are updated by the application migration so deleted
--- records do not appear in the active roster or occupy available slots.
-
+-- Keep the existing RPC return shape; only active characters appear in the roster.
 create or replace function public.list_pop_toons(p_game_type text)
 returns table(id uuid, game_type text, slot_number integer, toon_name text, character_role text, level integer, xp integer, current_xp integer, save_data jsonb, updated_at timestamptz)
 language plpgsql
