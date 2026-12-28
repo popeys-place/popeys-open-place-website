@@ -10,7 +10,7 @@
 <header class="top"><a class="brand" href="./"><span class="logo">POP</span><span>POPEY'S OPEN PLACE<small>GAME LAUNCHER</small></span></a><div class="account"><div class="account-state"><span id="account-label">Starting POP Launcher…</span><div id="startup-track" class="startup-track" role="progressbar" aria-label="Launcher startup" aria-valuemin="0" aria-valuemax="100"><span id="startup-bar"></span></div></div><button id="signout" class="quiet" hidden>Sign out</button></div></header>
 <main>
 <section id="login-panel" class="login panel"><p class="eyebrow">ONE ACCOUNT · EVERY ADVENTURE</p><h1>Welcome<br><em>back.</em></h1><p>Sign in with your existing POP account to open your game library.</p>
-<form id="login-form"><p id="login-status" class="login-status" role="status" aria-live="polite"></p><label>Email address<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">SIGN IN</button><p id="login-status" role="status"></p></form><p class="hint">Use the email address linked to your existing POP account.</p></section>
+<form id="login-form"><p id="login-status" class="login-status" role="status" aria-live="polite"></p><label>Email address<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">SIGN IN</button></form><p class="hint">Use the email address linked to your existing POP account.</p></section>
 <section id="library" hidden>
 <div class="welcome"><div><p class="eyebrow">YOUR POP LIBRARY</p><h1>Choose your <em>adventure.</em></h1></div><p class="muted">One POP account. Your games and updates in one place.</p></div>
 <nav class="tabs" aria-label="POP products"><button class="tab active" data-game="pop2d">POP2D</button><button class="tab" data-game="pop2d-demo">POP2D DEMO</button><button class="tab" data-game="pop3d">POP3D</button><button class="tab" data-game="messages">POP-MESSAGES</button></nav>
@@ -21,8 +21,17 @@
 </main>
 <footer><span>POPEY'S OPEN PLACE · POP</span><span id="version">POP LAUNCHER v0.1.0 · BUILD 0001</span></footer>
 <script>
-window.__popLauncherReady=false;
-window.__popLauncherWatchdog=window.setTimeout(function(){if(window.__popLauncherReady)return;var label=document.getElementById("account-label"),login=document.getElementById("login-panel"),library=document.getElementById("library"),status=document.getElementById("login-status"),track=document.getElementById("startup-track");if(label)label.textContent="Launcher startup timed out";if(login)login.hidden=false;if(library)library.hidden=true;if(status)status.textContent="The Launcher account service did not finish loading. Check your connection and reload. If this keeps happening, send us this message.";if(track)track.classList.add("failed");},12000);
+(function(){
+ var finished=false,appLoading=false,timer=null;
+ var label=document.getElementById('account-label'),login=document.getElementById('login-panel'),library=document.getElementById('library'),status=document.getElementById('login-status'),track=document.getElementById('startup-track');
+ function fail(message){if(finished)return;finished=true;if(timer)clearTimeout(timer);if(label)label.textContent='Account service unavailable';if(login)login.hidden=false;if(library)library.hidden=true;if(status)status.textContent=message;if(track)track.classList.add('failed');}
+ window.addEventListener('error',function(e){if(appLoading)fail('Launcher startup error: '+(e.message||'unknown JavaScript error')+(e.lineno?' (line '+e.lineno+')':''));});
+ window.addEventListener('unhandledrejection',function(e){if(appLoading)fail('Launcher startup error: '+(e.reason&&e.reason.message?e.reason.message:String(e.reason||'unknown error')));});
+ function startApp(){if(finished||appLoading)return;appLoading=true;if(label)label.textContent='Starting POP Launcher…';var s=document.createElement('script');s.src='./launcher.js';s.onload=function(){if(window.__popLauncherBooted){finished=true;if(timer)clearTimeout(timer);}else fail('Launcher script downloaded but did not finish starting.');};s.onerror=function(){fail('Launcher JavaScript file could not be downloaded.');};document.body.appendChild(s);}
+ function loadLibrary(url,fallback){if(finished)return;if(label)label.textContent='Loading account library…';var s=document.createElement('script');s.src=url;s.onload=function(){if(window.supabase&&typeof window.supabase.createClient==='function')startApp();else if(fallback)loadLibrary(fallback,null);else fail('The account library loaded but its browser client was unavailable.');};s.onerror=function(){if(fallback)loadLibrary(fallback,null);else fail('Both account-library download sources failed. Check your connection and reload.');};document.head.appendChild(s);}
+ timer=setTimeout(function(){fail(appLoading?'Launcher JavaScript is taking too long to start.':'The account library did not finish downloading from either source.');},20000);
+ loadLibrary('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js');
+})();
 </script>
-<script type="module" src="./launcher.js"></script>
+
 </body></html>
