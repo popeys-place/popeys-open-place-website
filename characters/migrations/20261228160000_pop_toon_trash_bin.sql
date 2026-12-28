@@ -4,7 +4,7 @@ alter table public.toons
   add column if not exists purge_at timestamptz;
 
 -- Deleted rows no longer occupy a character slot or reserve their character name.
-drop index if exists public.toons_user_game_slot_key;
+alter table public.toons drop constraint if exists toons_user_game_slot_key;
 create unique index toons_user_game_slot_active_key
   on public.toons(user_id, game_type, slot_number)
   where deleted_at is null;
