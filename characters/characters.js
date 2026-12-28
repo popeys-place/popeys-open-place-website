@@ -1,4 +1,13 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+let createClient;
+try { ({ createClient } = await import('https://esm.sh/@supabase/supabase-js@2')); }
+catch (firstError) {
+  try { ({ createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')); }
+  catch (secondError) {
+    const label = document.getElementById('account-label');
+    if (label) label.textContent = 'Unable to load account service. Please refresh.';
+    throw secondError;
+  }
+}
 const SUPABASE_URL='https://xcariphntrpiwprxvjpq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Fp0z6sz8VNWYrFLpkHJwhQ_Lt6HRe8L';
 const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
