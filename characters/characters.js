@@ -69,6 +69,7 @@ async function loadCharacters(){
  characters=data||[];selectedIds[type]=savedSelection(type);
  if(!characters.some(c=>c.id===selectedIds[type])){selectedIds[type]=characters[0]?.id||null;saveSelection(type,selectedIds[type]);}
  renderCharacters();
+ if(!$('trash-panel').hidden)await loadTrash();
 }
 async function loadTrash(){
  const panel=$('trash-panel');if(panel.hidden||!currentUser)return;
