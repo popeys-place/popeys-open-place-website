@@ -95,6 +95,7 @@ async function restoreCharacter(id,button){
  button.disabled=false;
  if(error){$('trash-status').textContent=error.message;return;}
  $('trash-status').textContent='Character restored.';
+ selectedIds[edition]=id;saveSelection(edition,id);
  await loadCharacters();await loadTrash();
 }
 async function moveSelectedToTrash(){
