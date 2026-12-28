@@ -30,26 +30,32 @@ async function launchSelectedCharacter(){
  if(edition!=='2d'||!toonId){$('selection-status').textContent='Select a POP2D character before launching Dune.';return;}
  const character=characters.find(item=>item.id===toonId);
  if(!character||character.game_type!=='2d'){ $('selection-status').textContent='That character is not a verified POP2D character. Refresh and select again.';return; }
- const child=window.open('https://popeys-dune-sneak-peek.pages.dev/handoff.html','pop2d-launch');
- if(!child){$('selection-status').textContent='Your browser blocked the launch window. Allow pop-ups for this site and try again.';return;}
- $('continue-button').classList.add('disabled');
- $('selection-status').textContent='Preparing secure Dune launch…';
- const {data,error}=await supabase.auth.getSession();
- const session=data?.session;
- if(error||!session?.refresh_token||session.user?.id!==currentUser?.id){
-  child.close();$('selection-status').textContent='Your POP session could not be confirmed. Please sign in again.';return;
- }
- let finished=false;
- const cleanup=()=>window.removeEventListener('message',onReady);
- const onReady=event=>{
-  if(finished||event.origin!=='https://popeys-dune-sneak-peek.pages.dev'||event.source!==child)return;
-  if(event.data?.type!=='POP_LAUNCH_READY'||event.data?.edition!=='2d')return;
+ let child=null,session=null,relayReady=false,finished=false,timeoutId=null;
+ const targetOrigin='https://popeys-dune-sneak-peek.pages.dev';
+ const cleanup=()=>{window.removeEventListener('message',onReady);if(timeoutId)window.clearTimeout(timeoutId);};
+ const sendHandoff=()=>{
+  if(finished||!relayReady||!session)return;
   finished=true;cleanup();
-  child.postMessage({type:'POP_LAUNCH_HANDOFF',edition:'2d',selected_toon_id:toonId,refresh_token:session.refresh_token},'https://popeys-dune-sneak-peek.pages.dev');
+  child.postMessage({type:'POP_LAUNCH_HANDOFF',edition:'2d',selected_toon_id:toonId,refresh_token:session.refresh_token},targetOrigin);
   $('selection-status').textContent='Dune is opening with '+character.toon_name+'.';
  };
+ const onReady=event=>{
+  if(event.origin!==targetOrigin||event.source!==child)return;
+  if(event.data?.type!=='POP_LAUNCH_READY'||event.data?.edition!=='2d')return;
+  relayReady=true;sendHandoff();
+ };
  window.addEventListener('message',onReady);
- window.setTimeout(()=>{if(!finished){cleanup();child.close();$('selection-status').textContent='The secure launch connection timed out. Please try again.';}},12000);
+ child=window.open(targetOrigin+'/handoff.html','pop2d-launch');
+ if(!child){cleanup();$('selection-status').textContent='Your browser blocked the launch window. Allow pop-ups for this site and try again.';return;}
+ $('continue-button').classList.add('disabled');
+ $('selection-status').textContent='Preparing secure Dune launch…';
+ timeoutId=window.setTimeout(()=>{if(!finished){cleanup();child.close();$('selection-status').textContent='The secure launch connection timed out. Please try again.';}},15000);
+ const {data,error}=await supabase.auth.getSession();
+ session=data?.session;
+ if(error||!session?.refresh_token||session.user?.id!==currentUser?.id){
+  cleanup();child.close();$('selection-status').textContent='Your POP session could not be confirmed. Please sign in again.';return;
+ }
+ sendHandoff();
 }
 
 async function loadCharacters(){
