@@ -80,8 +80,13 @@
     var appScript=document.createElement('script');
     appScript.src='./characters.js';
     appScript.onload=function(){
-      finished=true;
-      if(timer)window.clearTimeout(timer);
+      if(window.__popCharactersBooted){
+        if(label)label.textContent='Checking POP account…';
+        finished=true;
+        if(timer)window.clearTimeout(timer);
+      }else{
+        showFailure('The Character List file downloaded, but its startup code stopped before initialisation completed. Please send us this message.');
+      }
     };
     appScript.onerror=function(){showFailure('The Character List JavaScript file could not be downloaded.');};
     document.body.appendChild(appScript);
