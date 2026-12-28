@@ -1,6 +1,6 @@
-const createClient=window.popAuthClient?.createClient;
+const createClient=window.supabase?.createClient;
 if(typeof createClient!=='function')throw new Error('POP account browser library did not load');
-const SUPABASE_URL='https://xcariphntrpiwprxvjpq.popAuthClient.co';
+const SUPABASE_URL='https://xcariphntrpiwprxvjpq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Fp0z6sz8VNWYrFLpkHJwhQ_Lt6HRe8L';
 const popAuthClient=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,lock:async(_name,_timeout,fn)=>await fn()}});
 window.__popLauncherBooted=true;
