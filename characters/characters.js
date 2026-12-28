@@ -1,3 +1,4 @@
+window.__popCharactersBooted=false;
 const createClient=window.supabase?.createClient;
 if(!createClient){const label=document.getElementById('account-label');const login=document.getElementById('login-panel');const status=document.getElementById('login-status');if(label)label.textContent='Account service unavailable';if(login)login.hidden=false;if(status)status.textContent='The POP account library could not be loaded. Check your connection and reload.';throw new Error('Supabase browser library did not load');}
 const SUPABASE_URL='https://xcariphntrpiwprxvjpq.supabase.co';
@@ -91,3 +92,4 @@ const sessionFallback=window.setTimeout(()=>{if(!sessionResolved){$('account-lab
 supabase.auth.onAuthStateChange((_event,session)=>{sessionResolved=true;window.clearTimeout(sessionFallback);renderSession(session);});
 supabase.auth.getSession().then(({data,error})=>{sessionResolved=true;window.clearTimeout(sessionFallback);if(error)throw error;renderSession(data.session);}).catch(error=>{sessionResolved=true;window.clearTimeout(sessionFallback);$('account-label').textContent='Account check failed. Please sign in again.';$('login-panel').hidden=false;$('character-app').hidden=true;$('login-status').textContent=error?.message||'Could not check your POP account.';});
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+window.__popCharactersBooted=true;
