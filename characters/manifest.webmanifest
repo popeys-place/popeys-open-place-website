@@ -1,0 +1,11 @@
+{
+  "name": "POP Character List",
+  "short_name": "POP Characters",
+  "description": "Manage your POP2D and POP3D characters.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#171513",
+  "theme_color": "#e87519",
+  "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
