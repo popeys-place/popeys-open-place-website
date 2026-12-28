@@ -65,7 +65,7 @@ returns table(id uuid, game_type text, toon_name text, character_role text, leve
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   perform public.purge_expired_pop_toons();
   if auth.uid() is null then raise exception 'Sign in to view the Trash Bin.'; end if;
